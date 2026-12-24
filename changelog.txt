@@ -1,0 +1,3 @@
+Bản 2
+- Thêm tab Cập nhật riêng
+- Xem nội dung bản mới ngay trong game
