@@ -1,3 +1,4 @@
-Bản 2
-- Thêm tab Cập nhật riêng
-- Xem nội dung bản mới ngay trong game
+VOL3.0
+• NEW HUD & UI
+• SUPPORT LOGIN WITH DISCORD OR PLAY AS GUEST
+• I love you ;3
