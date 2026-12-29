@@ -1,5 +1,5 @@
 script_name("G-FORCE PROJECT")
-script_author("virgouser6768")
+script_author("Claude")
 script_version("4.0-mobile")
 script_description("Camera drift + HUD + intro + ambient/AFK + PostFX trong 1 bang cai dat. /gf de mo.")
 script_properties("work-in-pause")
@@ -1270,21 +1270,26 @@ local Intro = (function()
     -- ===================== danh sach file =====================
     local function collectBg()
         local dir = baseDir() .. "bg/"
-        local files = {}
-        for _, e in ipairs(listDir(dir)) do
-            local ext = e:lower():match("%.(%w+)$")
-            if ext == "png" or ext == "jpg" or ext == "jpeg" then files[#files + 1] = dir .. e end
-        end
-        if #files == 0 then          -- khong co lfs: thu doan ten 1..12, bg1..bg12
-            for n = 1, 12 do
-                for _, nm in ipairs({ tostring(n), "bg" .. n, "bg_" .. n }) do
-                    for _, ext in ipairs({ ".png", ".jpg", ".jpeg", ".PNG", ".JPG" }) do
-                        if fileExists(dir .. nm .. ext) then files[#files + 1] = dir .. nm .. ext; break end
-                    end
-                end
+        -- chi nhan anh ten 1..12 (1.jpg, 2.png...), moi so 1 anh; file ten khac bi bo qua
+        local byNum = {}
+        local names = listDir(dir)
+        table.sort(names)
+        for _, e in ipairs(names) do
+            local num, ext = e:lower():match("^([1-9]%d?)%.(%a+)$")
+            num = tonumber(num)
+            if num and num <= 12 and (ext == "png" or ext == "jpg" or ext == "jpeg") then
+                byNum[num] = byNum[num] or dir .. e
             end
         end
-        table.sort(files, function(a, b) return a:lower() < b:lower() end)
+        local files = {}
+        for n = 1, 12 do
+            if not byNum[n] and #names == 0 then      -- khong co lfs: thu doan ten file
+                for _, ext in ipairs({ ".png", ".jpg", ".jpeg", ".PNG", ".JPG", ".JPEG" }) do
+                    if fileExists(dir .. n .. ext) then byNum[n] = dir .. n .. ext; break end
+                end
+            end
+            files[#files + 1] = byNum[n]
+        end
         -- tron ngau nhien de anh dau tien cung khac nhau moi lan
         for i = #files, 2, -1 do
             local j = math.random(i)
@@ -7881,6 +7886,30 @@ local MapSel = (function()
         if not found then say("File TXD hong: " .. path) end
     end
 
+    -- thu nho ve luy thua cua 2, toi da 512: do ton RAM, tranh crash tren dien thoai
+    local function fitTexture(px, w, h)
+        local function pot(v) local n = 1; while n * 2 <= v and n < 512 do n = n * 2 end return n end
+        local tw, th = pot(w), pot(h)
+        if tw == w and th == h then return px, w, h end
+        local out = ffi.new("uint8_t[?]", tw * th * 4)
+        for y = 0, th - 1 do
+            local y0, y1 = math.floor(y * h / th), math.floor((y + 1) * h / th) - 1
+            for x = 0, tw - 1 do
+                local x0, x1 = math.floor(x * w / tw), math.floor((x + 1) * w / tw) - 1
+                local r, g, b, a, n = 0, 0, 0, 0, 0
+                for sy = y0, y1 do
+                    for sx = x0, x1 do
+                        local i = (sy * w + sx) * 4
+                        r, g, b, a, n = r + px[i], g + px[i + 1], b + px[i + 2], a + px[i + 3], n + 1
+                    end
+                end
+                local o = (y * tw + x) * 4
+                out[o], out[o + 1], out[o + 2], out[o + 3] = r / n, g / n, b / n, a / n
+            end
+        end
+        return out, tw, th
+    end
+
     -- tra ve 1 TXD tam chua cac texture tao tu PNG va file .txd
     local function buildDictionary(DIR, TEXTURES)
         local zlib = ffi.C.dlopen("libz.so", 1)
@@ -7900,6 +7929,9 @@ local MapSel = (function()
         local function add(name, px, w, h)
             if have[name:lower()] then return end      -- PNG nap truoc nen duoc uu tien
             have[name:lower()] = true
+            local ow, oh = w, h
+            px, w, h = fitTexture(px, w, h)
+            step(string.format("tex %s %dx%d -> %dx%d", name, ow, oh, w, h))
             local ras = newRas(w, h, 32, 0x0504)   -- 8888, loai texture
             assert(ras ~= nil, "khong tao duoc raster " .. name)
             local dst = lock(ras, 0, 1)
@@ -8356,14 +8388,20 @@ local MapSel = (function()
         setCharInterior(PLAYER_PED, 0)
         setInteriorVisible(0)
         freeze(true)          -- giu nguoi choi den khi va cham kip nap
+        step("tp: nap va cham")
         requestCollision(x, y)
+        step("tp: loadScene")
         loadScene(x, y, z)
+        step("tp: dat toa do")
         if car then setCarCoordinates(car, x, y, z) else setCharCoordinates(PLAYER_PED, x, y, z) end
         if h then
             if car then setCarHeading(car, h) else setCharHeading(PLAYER_PED, h) end
         end
+        step("tp: cho 1.5s")
         wait(1500)
         freeze(false)
+        step("tp: xong")
+        lua_thread.create(function() wait(10000); step("tp: van chay sau 10s") end)
     end
 
     -- vung cua map (de biet khi nao di qua xa)
