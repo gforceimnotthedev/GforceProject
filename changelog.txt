@@ -1,12 +1,13 @@
-VOL 12.6
-- NEW MAP 
+VOL 14.2
+MAP SELECTORS
 + EBISU MINAMI
-+ EBISU MINAMI
-+ EBISU MINAMI
-- NEW FREE CAM features (Gyro)
-- Emote Button
++ ROAD ATLANTA 2020
+REMAKE FREE CAM
+IMPROVE GYRO
 
-see a bug? , tell me on discord 
+MORE CUZ I FORGOT LOL :P
+
+see bug? , tell me on discord 
 @virgouser6767
 
 
