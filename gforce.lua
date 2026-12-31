@@ -707,6 +707,297 @@ local function scriptFolder()
     return (skinBase():gsub("driftcam_skins/$", ""))
 end
 
+-- ===================== TimeCyc editor (mau troi / anh sang) =====================
+-- gan vao hud.timecyc de khong ton them local / upvalue cua LuaJIT
+hud.timecyc = (function()
+    local M = {}
+    local N = 8 * 23                       -- 8 moc gio x 23 thoi tiet (timecyc goc)
+    local function T(id, en, vi, tl)
+        local n = I18N.cur()
+        local s = n == 1 and id or n == 2 and en or n == 4 and tl or vi
+        if not I18N.vn then s = I18N.strip(s) end
+        return s
+    end
+    -- vung mau: khoa, ten {id, en, vi, tl}, tien to symbol
+    local ZONES = {
+        { "skytop", { "Langit atas", "Sky top", "Trời (trên)", "Langit taas" }, "m_nSkyTop" },
+        { "skybot", { "Horizon / kabut", "Horizon / fog", "Chân trời / sương", "Horizon / fog" }, "m_nSkyBottom" },
+        { "amb", { "Cahaya map", "Map light", "Ánh sáng map", "Ilaw ng mapa" }, "m_nAmbientRed", obj = "" },
+        { "ambobj", { "Cahaya mobil", "Car / ped light", "Ánh sáng xe, người", "Ilaw ng kotse" }, "m_nAmbientRed", obj = "_Obj" },
+        { "lowcloud", { "Awan rendah", "Low clouds", "Mây thấp", "Mababang ulap" }, "m_nLowClouds" },
+        { "cloud", { "Awan tebal", "Fluffy clouds", "Mây khối", "Ulap" }, "m_nFluffyCloudsBottom" },
+        { "suncore", { "Inti matahari", "Sun core", "Lõi mặt trời", "Gitna ng araw" }, "m_nSunCore" },
+        { "suncorona", { "Halo matahari", "Sun glow", "Quầng mặt trời", "Sinag ng araw" }, "m_nSunCorona" },
+        { "water", { "Air", "Water", "Nước", "Tubig" }, "m_fWater" },
+        { "fx1", { "Filter 1", "Filter 1", "Lọc màu 1", "Filter 1" }, "m_fPostFx1" },
+        { "fx2", { "Filter 2", "Filter 2", "Lọc màu 2", "Filter 2" }, "m_fPostFx2" },
+        { "grade", { "Warna layar", "Screen grade", "Màu toàn màn hình", "Kulay ng screen" }, grade = true },
+    }
+    -- thong so anh sang (nhan voi gia tri goc)
+    local SCALARS = {
+        { "dir", { "Cahaya matahari", "Sunlight power", "Cường độ nắng", "Lakas ng araw" }, "m_nDirectionalMult", 3 },
+        { "ground", { "Lampu jalan", "Ground lights", "Đèn hắt mặt đất", "Ilaw sa lupa" }, "m_fLightsOnGroundBrightness", 3 },
+        { "sprite", { "Silau lampu", "Light glare", "Độ chói đèn", "Silaw ng ilaw" }, "m_fSpriteBrightness", 3 },
+        { "sunsize", { "Ukuran matahari", "Sun size", "Cỡ mặt trời", "Laki ng araw" }, "m_fSunSize", 3 },
+        { "shadow", { "Bayangan", "Shadow", "Độ đậm bóng", "Anino" }, "m_nShadowStrength", 3 },
+        { "wateralpha", { "Kepekatan air", "Water opacity", "Độ đục của nước", "Labo ng tubig" }, "m_fWaterAlpha", 2 },
+        { "far", { "Jarak pandang", "Draw distance", "Tầm nhìn xa", "Layo ng tanaw" }, "m_fFarClip", 3, i16 = true },
+        { "fog", { "Jarak kabut", "Fog distance", "Khoảng cách sương", "Layo ng fog" }, "m_fFogStart", 3, i16 = true },
+    }
+
+    local path = (type(getWorkingDirectory) == "function" and getWorkingDirectory() .. "/" or "") .. "gforce_timecyc.cfg"
+    local on, hour, weather = true, -1, -1
+    local vals, muls = {}, {}
+    local ffi, lib, ptrs, back = nil, nil, {}, {}
+    local dirty, saveAt, forced = true, nil, false
+    local sel, pick, pickFor = 1, nil, nil
+
+    local function zone(key)
+        local v = vals[key]
+        if not v then v = { on = false, r = 1, g = 1, b = 1, mix = 0.7, br = 1 }; vals[key] = v end
+        return v
+    end
+    local function cl(v, a, b) if v < a then return a elseif v > b then return b end return v end
+
+    local function load()
+        local f = io.open(path, "r")
+        if not f then return end
+        for line in f:lines() do
+            local k, v = line:match("^([%w_%.]+)=(.+)$")
+            if k then
+                v = v:gsub("%s+$", "")
+                if k == "on" then on = v == "true"
+                elseif k == "hour" then hour = tonumber(v) or -1
+                elseif k == "weather" then weather = tonumber(v) or -1
+                elseif k:match("^mul%.") then muls[k:sub(5)] = tonumber(v)
+                else
+                    local n = {}
+                    for x in v:gmatch("[^,]+") do n[#n + 1] = tonumber(x) end
+                    if #n == 6 then
+                        vals[k] = { on = n[1] == 1, r = n[2], g = n[3], b = n[4], mix = n[5], br = n[6] }
+                    end
+                end
+            end
+        end
+        f:close()
+    end
+    local function save()
+        local f = io.open(path, "w")
+        if not f then return end
+        f:write("on=", tostring(on), "\nhour=", hour, "\nweather=", weather, "\n")
+        for k, v in pairs(vals) do
+            f:write(string.format("%s=%d,%.3f,%.3f,%.3f,%.3f,%.3f\n", k, v.on and 1 or 0, v.r, v.g, v.b, v.mix, v.br))
+        end
+        for k, v in pairs(muls) do f:write("mul.", k, "=", v, "\n") end
+        f:close()
+    end
+
+    local function open()
+        if lib ~= nil then return true end
+        local ok = pcall(function()
+            ffi = require("ffi")
+            pcall(ffi.cdef, "void* dlopen(const char* name, int flags);")
+            pcall(ffi.cdef, "void* dlsym(void* handle, const char* symbol);")
+            local h = ffi.C.dlopen("libGTASA.so", 1)
+            assert(h ~= nil)
+            lib = h
+        end)
+        return ok and lib ~= nil
+    end
+
+    -- lay mang cua game + luu ban goc 1 lan (chi luu truoc khi ghi)
+    local function table_(name, ctype, count)
+        if ptrs[name] ~= nil then return ptrs[name], back[name] end
+        local p = ffi.C.dlsym(lib, "_ZN10CTimeCycle" .. #name .. name .. "E")
+        if p == nil then ptrs[name] = false; print("[timecyc] thieu " .. name); return false end
+        p = ffi.cast(ctype .. "*", p)
+        local copy = ffi.new(ctype .. "[?]", count)
+        ffi.copy(copy, p, count * ffi.sizeof(ctype))
+        ptrs[name], back[name] = p, copy
+        return p, copy
+    end
+
+    local function names(z)
+        if z.obj then return { "m_nAmbientRed" .. z.obj, "m_nAmbientGreen" .. z.obj, "m_nAmbientBlue" .. z.obj } end
+        return { z[3] .. "Red", z[3] .. "Green", z[3] .. "Blue" }
+    end
+
+    local function applyZone(z)
+        local v = vals[z[1]]
+        local act = on and v and v.on
+        local col = v and { v.r, v.g, v.b }
+        if z.grade then
+            for c, name in ipairs({ "m_vRedGrade", "m_vGreenGrade", "m_vBlueGrade" }) do
+                if act or back[name] then
+                    local p, o = table_(name, "float", N * 4)
+                    if p then
+                        local k = act and (1 + v.mix * (col[c] - 0.5) * 1.2) * v.br or 1
+                        for i = 0, N * 4 - 1 do p[i] = o[i] * k end
+                    end
+                end
+            end
+            return
+        end
+        for c, name in ipairs(names(z)) do
+            if act or back[name] then
+                local p, o = table_(name, "uint8_t", N)
+                if p then
+                    for i = 0, N - 1 do
+                        local x = o[i]
+                        if act then x = cl((x + (col[c] * 255 - x) * v.mix) * v.br + 0.5, 0, 255) end
+                        p[i] = x
+                    end
+                end
+            end
+        end
+    end
+
+    local function applyScalar(s)
+        local name = s[3]
+        local m = on and muls[s[1]] or 1
+        if m == 1 and not back[name] then return end
+        local p, o = table_(name, s.i16 and "int16_t" or "uint8_t", N)
+        if not p then return end
+        local lo, hi = s.i16 and -32768 or 0, s.i16 and 32767 or 255
+        for i = 0, N - 1 do p[i] = m == 1 and o[i] or cl(math.floor(o[i] * m + 0.5), lo, hi) end
+    end
+
+    local function apply()
+        if not open() then return end
+        for _, z in ipairs(ZONES) do applyZone(z) end
+        for _, s in ipairs(SCALARS) do applyScalar(s) end
+    end
+
+    local function changed() dirty = true; saveAt = os.clock() + 1.5 end
+
+    local function release()
+        if forced and type(releaseWeather) == "function" then pcall(releaseWeather) end
+        forced = false
+    end
+
+    function M.update()
+        if dirty then dirty = false; apply() end
+        if on and hour >= 0 and setTimeOfDay then setTimeOfDay(hour, 0) end    -- server gui lai gio nen ep moi frame
+        if on and weather >= 0 and forceWeatherNow then forceWeatherNow(weather); forced = true else release() end
+        if saveAt and os.clock() >= saveAt then saveAt = nil; save() end
+    end
+
+    function M.shutdown()
+        if saveAt then saveAt = nil; save() end
+        on = false
+        if lib then apply() end      -- tra lai mau goc
+        release()
+    end
+
+    -- trang menu: o mau truc quan + bang mau nho; tra ve true khi dang keo
+    local SWATCH = { { 1, .45, .2 }, { 1, .72, .35 }, { 1, .4, .65 }, { .65, .35, 1 }, { .25, .35, .9 },
+        { .2, .7, 1 }, { .25, .9, .75 }, { .55, .9, .35 }, { .95, .95, .95 }, { .08, .08, .16 } }
+    function M.page()
+        local held = false
+        local V, V4 = imgui.ImVec2, imgui.ImVec4
+        local gap = imgui.GetStyle().ItemSpacing.x
+        local function slide(label, id, value, lo, hi, fmt)
+            local buf = imgui.new.float(value)
+            imgui.Text(label)
+            imgui.PushItemWidth(-1)
+            local c = imgui.SliderFloat("##tc_" .. id, buf, lo, hi, fmt)
+            if imgui.IsItemActive() then held = true end
+            imgui.PopItemWidth()
+            if c then changed() end
+            return c and buf[0] or value
+        end
+        local function colorButton(label, r, g, b, w, h)
+            local col = V4(r, g, b, 1)
+            imgui.PushStyleColor(imgui.Col.Button, col)
+            imgui.PushStyleColor(imgui.Col.ButtonHovered, col)
+            imgui.PushStyleColor(imgui.Col.ButtonActive, col)
+            local lum = r * 0.3 + g * 0.6 + b * 0.1
+            imgui.PushStyleColor(imgui.Col.Text, lum > 0.55 and V4(0, 0, 0, 1) or V4(1, 1, 1, 1))
+            local hit = imgui.Button(label, V(w, h))
+            imgui.PopStyleColor(4)
+            return hit
+        end
+
+        if imgui.Button((on and T("NYALA", "ON", "ĐANG BẬT", "BUKAS") or T("MATI", "OFF", "ĐANG TẮT", "SARADO")) .. "###tc_on", V(-1, 44)) then
+            on = not on; changed()
+        end
+
+        -- cac vung mau: moi nut la 1 o mau
+        local third = (imgui.GetContentRegionAvail().x - gap * 2) / 3
+        for i, z in ipairs(ZONES) do
+            if (i - 1) % 3 ~= 0 then imgui.SameLine() end
+            local v = vals[z[1]]
+            local r, g, b = 0.18, 0.18, 0.2
+            if v and v.on then r, g, b = v.r, v.g, v.b end
+            local mark = sel == i and "> " or ""
+            if colorButton(mark .. T(unpack(z[2])) .. "###tcz" .. i, r, g, b, third, 42) then sel = i end
+        end
+        imgui.Separator()
+
+        local z = ZONES[sel]
+        local v = zone(z[1])
+        if pickFor ~= z[1] then pick, pickFor = imgui.new.float[3](v.r, v.g, v.b), z[1] end
+        imgui.Text(T(unpack(z[2])))
+        -- bang mau nho ben trai, mau nhanh ben phai
+        local avail = imgui.GetContentRegionAvail().x
+        local side = math.min(avail * 0.52, 190)
+        local F = imgui.ColorEditFlags
+        imgui.BeginGroup()
+        imgui.PushItemWidth(side)
+        local c = imgui.ColorPicker3("##tc_wheel_" .. z[1], pick,
+            F.PickerHueWheel + F.NoSidePreview + F.NoInputs + F.NoLabel)
+        if imgui.IsItemActive() then held = true end
+        imgui.PopItemWidth()
+        imgui.EndGroup()
+        imgui.SameLine()
+        imgui.BeginGroup()
+        local cell = math.max(24, math.min((avail - side - gap * 2) / 2, (side - gap * 4) / 5))
+        for i, s in ipairs(SWATCH) do
+            if i % 2 == 0 then imgui.SameLine() end
+            if colorButton("##tcs" .. i, s[1], s[2], s[3], cell, cell) then
+                pick[0], pick[1], pick[2] = s[1], s[2], s[3]
+                c = true
+            end
+        end
+        imgui.EndGroup()
+        if c then v.r, v.g, v.b, v.on = pick[0], pick[1], pick[2], true; changed() end
+
+        local mix = slide(T("Kekuatan warna", "Color strength", "Độ đậm màu", "Lakas ng kulay"), "mix", v.mix, 0, 1, "%.2f")
+        local br = slide(T("Kecerahan", "Brightness", "Độ sáng", "Liwanag"), "br", v.br, 0, 2, "%.2f")
+        if mix ~= v.mix or br ~= v.br then v.mix, v.br, v.on = mix, br, true end
+        if imgui.Button(T("Kembalikan bagian ini", "Reset this zone", "Trả vùng này về gốc", "I-reset ito") .. "###tc_rz", V(-1, 40)) then
+            vals[z[1]] = nil; pickFor = nil; changed()
+        end
+
+        if imgui.CollapsingHeader(T("Waktu & cuaca", "Time & weather", "Giờ & thời tiết", "Oras at panahon") .. "###tc_time") then
+            local times = { { "Server", -1 }, { "06:00", 6 }, { "12:00", 12 }, { "19:00", 19 }, { "00:00", 0 } }
+            local w = (imgui.GetContentRegionAvail().x - gap * 4) / 5
+            for i, t in ipairs(times) do
+                if i > 1 then imgui.SameLine() end
+                if imgui.Button(t[1] .. "###tct" .. i, V(w, 40)) then hour = t[2]; changed() end
+            end
+            hour = math.floor(slide(T("Kunci jam (-1 = server)", "Lock hour (-1 = server)", "Khóa giờ (-1 = theo server)", "Oras (-1 = server)"), "hour", hour, -1, 23, "%.0f") + 0.5)
+            weather = math.floor(slide(T("Kunci cuaca (-1 = server)", "Lock weather (-1 = server)", "Khóa thời tiết (-1 = theo server)", "Panahon (-1 = server)"), "weather", weather, -1, 22, "%.0f") + 0.5)
+        end
+        if imgui.CollapsingHeader(T("Pencahayaan", "Lighting", "Ánh sáng", "Ilaw") .. "###tc_light") then
+            for _, s in ipairs(SCALARS) do
+                local cur = muls[s[1]] or 1
+                local new = slide(T(unpack(s[2])), s[1], cur, 0, s[4], "x%.2f")
+                if new ~= cur then muls[s[1]] = new end
+            end
+        end
+
+        imgui.Separator()
+        if imgui.Button(T("Reset semua", "Reset all", "Trả tất cả về gốc", "I-reset lahat") .. "###tc_ra", V(-1, 40)) then
+            vals, muls, hour, weather, pickFor = {}, {}, -1, -1, nil; changed()
+        end
+        return held
+    end
+
+    pcall(load)
+    return M
+end)()
+
 -- ===================== PostFX (hieu ung ve de) =====================
 local Fx = (function()
     local M = {}
@@ -6341,7 +6632,7 @@ local Race = (function()
 
     -- ---------- cap nhat tu GitHub ----------
     do
-        local U = { BUILD = 14, latest = 14, log = "", status = "", busy = false }   -- TANG BUILD moi ban moi
+        local U = { BUILD = 15, latest = 15, log = "", status = "", busy = false }   -- TANG BUILD moi ban moi
         M.up = U
         U.PRIVATE = false     -- ban rieng: chi ghi de khi ban tu bam CAP NHAT (ban phat hanh: false)
         local RAW = "https://raw.githubusercontent.com/gforceimnotthedev/GforceProject/main/"
@@ -6413,11 +6704,18 @@ local Race = (function()
             return (p:gsub("[^%w%-%._~/]", function(c) return string.format("%%%02X", c:byte()) end))
         end
 
+        local function mkdirs(path)
+            local ok, lfs = pcall(require, "lfs")
+            local mk = (ok and lfs and lfs.mkdir) or createDirectory
+            local cur = ROOT
+            for part in path:gmatch("([^/]+)/") do cur = cur .. part; if mk then pcall(mk, cur) end; cur = cur .. "/" end
+        end
         -- chi tai file moi hoac da doi; gforce.lua chi tai khi co ban moi
         local function fetch(list, newer)
             local old = {}
             for sha, name in (read(STATE) or ""):gmatch("(%x+) ([^\r\n]+)") do old[name] = sha end
             local files, state, hasLua = {}, {}, false
+            table.sort(list, function(a, b) return a.size < b.size end)   -- track va file nho ve truoc
             for n, f in ipairs(list) do
                 local need
                 if f.name == "gforce.lua" then
@@ -6425,7 +6723,7 @@ local Race = (function()
                 else
                     local cur = read(ROOT .. f.name)
                     need = not cur or #cur ~= f.size or (old[f.name] ~= nil and old[f.name] ~= f.sha)
-                    state[#state + 1] = f.sha .. " " .. f.name
+                    if not need then state[#state + 1] = f.sha .. " " .. f.name end
                 end
                 if need then
                     U.status = L("Đang tải...") .. " " .. n .. "/" .. #list .. "  " .. f.name
@@ -6437,19 +6735,24 @@ local Race = (function()
                         if not r then return nil, f.name end
                         data = r[1]
                     end
-                    files[#files + 1] = { name = f.name, data = data }
+                    if f.name == "gforce.lua" then
+                        files[#files + 1] = { name = f.name, data = data }
+                    else                       -- luu ngay: loi giua chung thi lan sau tai tiep
+                        mkdirs(f.name)
+                        if not write(ROOT .. f.name, data) then return nil, f.name end
+                        state[#state + 1] = f.sha .. " " .. f.name
+                        old[f.name] = f.sha    -- giu lai sha cua cac file chua toi luot
+                        local partial = {}
+                        for name, sha in pairs(old) do partial[#partial + 1] = sha .. " " .. name end
+                        write(STATE, table.concat(partial, "\n"))
+                        data = nil
+                    end
                 end
             end
             if newer and not hasLua then return nil, L("thiếu gforce.lua trên GitHub") end
             return files, nil, table.concat(state, "\n")
         end
 
-        local function mkdirs(path)
-            local ok, lfs = pcall(require, "lfs")
-            local mk = (ok and lfs and lfs.mkdir) or createDirectory
-            local cur = ROOT
-            for part in path:gmatch("([^/]+)/") do cur = cur .. part; if mk then pcall(mk, cur) end; cur = cur .. "/" end
-        end
         local function install(files)
             local script, code = thisScript().path, nil
             for _, f in ipairs(files) do if f.name == "gforce.lua" then code = f.data end end
@@ -6479,7 +6782,8 @@ local Race = (function()
             if U.busy then return end
             if install_after and busyMatch() then note(L("Đang trong trận, cập nhật sau")); return end
             U.busy, U.status, U.installing = true, L("Đang kiểm tra..."), install_after or nil
-            lua_thread.create(function()
+            local function job()
+                slow = false               -- thu lai thi dung lai cach tai binh thuong
                 local info = get(RAW .. "version.json", function(s)
                     return s:match("}%s*$") and { build = tonumber(s:match('"build"%s*:%s*(%d+)')) }
                 end, 20)
@@ -6498,7 +6802,7 @@ local Race = (function()
                 end
                 if U.PRIVATE and not newer then U.busy, U.status = false, L("Đang là bản mới nhất"); return end
                 -- lan dau chay (chua co STATE) thi tu tai du cac thu muc
-                if U.latest < U.BUILD or (not newer and not install_after and read(STATE)) or busyMatch() then
+                if U.latest < U.BUILD or (not newer and not install_after and (read(STATE) or ""):find("DONE", 1, true)) or busyMatch() then
                     U.busy, U.status = false, L("Đang là bản mới nhất"); return
                 end
                 local list = get(TREE, parseTree, 30)
@@ -6515,11 +6819,18 @@ local Race = (function()
                 if ok and #files > 0 then ok, err = install(files) end
                 U.busy = false
                 if not ok then U.status = L("Cập nhật lỗi: %s"):format(err or L("chưa tải được / đang trong trận")); note(U.status); return end
-                write(STATE, state)
+                write(STATE, state .. "\nDONE")
                 if #files == 0 then U.status = L("Đang là bản mới nhất"); return end
                 note(L("Cập nhật xong, đang nạp lại..."))
                 wait(1000)
                 thisScript():reload()
+            end
+            lua_thread.create(function()
+                local ok, err = pcall(job)     -- LuaJIT cho phep wait() ben trong pcall
+                if not ok then
+                    U.busy, U.status = false, L("Cập nhật lỗi: %s"):format(tostring(err):sub(1, 120))
+                    print("[G-FORCE] update: " .. tostring(err))
+                end
             end)
         end
     end
@@ -10220,6 +10531,7 @@ if imgui then
         { "intro",    { "Intro", "Intro", "Intro", "Intro" } },
         { "street",   { "Jalanan", "Street / AFK", "Phố / AFK", "Kalye / AFK" } },
         { "fx",       { "Efek", "PostFX", "Hiệu ứng", "Efekto" } },
+        { "timecyc",  { "Timecyc", "Timecyc", "Màu trời", "Timecyc" } },
         { "flycam",   { "Fly cam", "Fly cam", "Fly cam", "Fly cam" } },
         { "preset",   { "Preset", "Presets", "Preset", "Preset" } },
         { "theme",    { "Tampilan", "Theme", "Giao diện", "Tema" } },
@@ -10444,6 +10756,10 @@ if imgui then
         if wide("amb_now") then menuOpen[0] = false; saveCfg(); Street.wantAfk = true end
         imgui.TextWrapped(I18N.ui("amb_tip"))
     end
+    function PAGES.timecyc()
+        if hud.timecyc.page() then heldNow = "tc" end
+    end
+
     function PAGES.fx()
         check("fx_on")
         slider("fx_bloom", 0.0, 5.0, "%.2f")
@@ -10539,6 +10855,8 @@ if imgui then
         imgui.TextWrapped(I18N.ui("update_version", U.BUILD, U.latest))
         if U.locked() then imgui.TextWrapped(I18N.ui("update_locked")) end
         if U.status ~= "" then imgui.TextWrapped(U.status) end
+        local label = I18N.cur() == 3 and (I18N.vn and "CẬP NHẬT / SỬA LỖI" or "CAP NHAT / SUA LOI") or "UPDATE / REPAIR"
+        if not U.busy and imgui.Button(label .. "###up_retry", imgui.ImVec2(-1, 56)) then U.check(true) end
         if U.log ~= "" then
             imgui.Separator()
             imgui.TextUnformatted(I18N.ui("update_news"))
@@ -12021,6 +12339,7 @@ function main()
             sampRegisterChatCommand("amb", function() openTab("street") end)
             sampRegisterChatCommand("afkmode", function() Street.wantAfk = true end)
             sampRegisterChatCommand("fx", function() openTab("fx") end)
+            sampRegisterChatCommand("tc", function() openTab("timecyc") end)
             say(I18N.chat("msg_loaded"))
         end
     else
@@ -12063,6 +12382,7 @@ function main()
         local introBusy = Intro.active()
         if introBusy and panelOpen then menuOpen[0] = false; panelOpen = false end
         safe("race", Race.update, dt, (panelOpen and cfg.music) or introBusy or Street.isAfk())
+        safe("timecyc", hud.timecyc.update)
         safe("ambient", Street.update, dt, introBusy, panelOpen or Race.running() or FlyCam.on)
         safe("lb", Race.lbTick, dt)
         if Street.isAfk() and panelOpen then menuOpen[0] = false; panelOpen = false end
@@ -12319,6 +12639,7 @@ function onScriptTerminate(s, quit)
         pcall(Race.shutdown)
         pcall(MapSel.shutdown)
         pcall(Intro.shutdown)
+        pcall(hud.timecyc.shutdown)
         if mus.stream then
             pcall(setAudioStreamState, mus.stream, 0)
             pcall(releaseAudioStream, mus.stream)
