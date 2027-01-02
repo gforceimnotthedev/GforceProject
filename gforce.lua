@@ -2481,6 +2481,7 @@ local Race = (function()
         ["BẮT ĐẦU (%d)"] = { "MULAI (%d)", "START (%d)", "SIMULA (%d)" },
         ["HUỶ TÌM  %d s"] = { "BATAL  %d s", "CANCEL  %d s", "KANSELAHIN  %d s" },
         ["CHƠI ĐƠN"] = { "SOLO", "SOLO", "SOLO" },
+        ["XƯỞNG"] = { "BENGKEL", "GARAGE", "GARAHE" },
         ["NHIỀU NGƯỜI"] = { "MULTIPLAYER", "MULTIPLAYER", "MULTIPLAYER" },
         ["TẠO"] = { "BUAT", "CREATE", "GAWA" },
         ["BXH"] = { "PERINGKAT", "RANKS", "RANGGO" },
@@ -2897,6 +2898,7 @@ local Race = (function()
         M.msg = s
         print("[G-FORCE] " .. I18N.strip(s))
         say(I18N.strip(s))
+        if M.onLog then M.onLog(I18N.vn and s or I18N.strip(s)) end
     end
     local function dist(x1, y1, x2, y2) return math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) end
     local function segDist(px, py, a, b)
@@ -3866,6 +3868,7 @@ local Race = (function()
                 tone = tie and "draw" or (d > 0 and "win" or "lose"), sub = "TANDEM BATTLE  -  " .. m.track,
                 rows = rows, again = { "vs", m.peer }, at = clockNow() }
             M.lbReport("drift", MT.rs.tone)
+            if M.onResult then M.onResult(MT.rs) end
             MT.s, partner = nil, nil
         end
     end
@@ -4594,6 +4597,7 @@ local Race = (function()
             end
             if not r.solo then M.lbReport(r.hw and "highway" or "race", rs.tone) end
             MT.rs = rs
+            if M.onResult then M.onResult(rs) end
         end
 
         -- bang xep hang
@@ -11633,8 +11637,16 @@ local function buildBase()
     local gf = profile() == 2
     local row = rowOf(gf and HL.files.gf or HL.files.mine)
     if not row then
-        HL.msg = gf and (HL.files.gf and (HL.ids and "GForce chưa có xe này, dùng handling gốc." or "Thiếu vehicles.ide trong gforce_handling.")
-            or "Chưa có gforce_handling/gforce.cfg.") or "Đang dùng handling của game."
+        HL.note = nil
+        if not gf then
+            HL.msg = { "Memakai handling game.", "Using the game's handling.", "Đang dùng handling của game.", "Gamit ang handling ng laro." }
+        elseif not HL.files.gf then
+            HL.msg = { "gforce_handling/gforce.cfg belum ada.", "gforce_handling/gforce.cfg is missing.", "Chưa có gforce_handling/gforce.cfg.", "Wala pa ang gforce_handling/gforce.cfg." }
+        elseif HL.ids then
+            HL.msg = { "GForce belum punya mobil ini, pakai handling asli.", "GForce has no data for this car, using stock handling.", "GForce chưa có xe này, dùng handling gốc.", "Wala pa sa GForce ang kotseng ito, stock ang gamit." }
+        else
+            HL.msg = { "vehicles.ide tidak ada di gforce_handling.", "vehicles.ide is missing in gforce_handling.", "Thiếu vehicles.ide trong gforce_handling.", "Walang vehicles.ide sa gforce_handling." }
+        end
         return nil
     end
     for _, d in ipairs(DIRECT) do b[d[1]] = num(row, d[2]) or b[d[1]] end
@@ -11649,16 +11661,18 @@ local function buildBase()
     local ka, kb = factor(0x7C, 13, 0.0004), factor(0x94, 17, 0.0004)
     if num(row, 13) then b[0x7C] = num(row, 13) * ka end
     if num(row, 17) then b[0x94] = num(row, 17) * kb end
-    local note = ""
+    local note
     local kv, kd = factor(0x84, 12), factor(0xC8, 29)
     if kv and num(row, 12) and o[0x84] ~= 0 then
         local ratio = num(row, 12) * kv / o[0x84]
         for _, off in ipairs({ 0x84, 0x88, 0x8C }) do b[off] = o[off] * ratio end
     else
-        note = " Tốc độ tối đa giữ nguyên (cần mine.cfg)."
+        note = { " Kecepatan maks tetap (perlu mine.cfg).", " Top speed unchanged (needs mine.cfg).", " Tốc độ tối đa giữ nguyên (cần mine.cfg).", " Hindi nabago ang top speed (kailangan ang mine.cfg)." }
     end
     if kd and num(row, 29) then b[0xC8] = num(row, 29) * kd end
-    HL.msg = (gf and "Handling GForce." or "Handling của bạn (mine.cfg).") .. note
+    HL.note = note
+    HL.msg = gf and { "Handling GForce.", "GForce handling.", "Handling GForce.", "Handling ng GForce." }
+        or { "Handling milikmu (mine.cfg).", "Your handling (mine.cfg).", "Handling của bạn (mine.cfg).", "Handling mo (mine.cfg)." }
     return row
 end
 local function writeBase(row)
@@ -12034,12 +12048,12 @@ function M.register(fonts, guard, visible, openMenu, setCfg)
                         end
                     end
                 end
-                if button(dp, "CỦA BẠN##h1", third, 42, profile() == 1) then saved.profile = 1; save(); useProfile() end
+                if button(dp, T({ "PUNYAMU", "YOURS", "CỦA BẠN", "SA IYO" }) .. "##h1", third, 42, profile() == 1) then saved.profile = 1; save(); useProfile() end
                 imgui.SameLine()
                 if button(dp, "GFORCE##h2", third, 42, profile() == 2) then saved.profile = 2; save(); useProfile() end
                 imgui.SameLine()
-                if button(dp, "NẠP LẠI##h3", third, 42, false) then loadFiles(); useProfile() end
-                imgui.TextWrapped(T({ HL.msg, HL.msg, HL.msg, HL.msg }))
+                if button(dp, T({ "MUAT ULANG", "RELOAD", "NẠP LẠI", "I-RELOAD" }) .. "##h3", third, 42, false) then loadFiles(); useProfile() end
+                imgui.TextWrapped(HL.msg and (T(HL.msg) .. (HL.note and T(HL.note) or "")) or "")
                 for i, g in ipairs(GROUPS) do
                     if i > 1 then imgui.SameLine() end
                     if button(dp, T(g) .. "##g" .. i, third, 42, group == i) then group = i end
@@ -14437,6 +14451,8 @@ local CHAT_TR = {
     ["Riêng"] = { "Pribadi", "Private", "Pribado" },
     ["Mua bán"] = { "Jual beli", "Trade", "Bentahan" },
     ["Gần"] = { "Dekat", "Nearby", "Malapit" },
+    ["Thông báo"] = { "Notifikasi", "News", "Balita" },
+    ["Điểm"] = { "Skor", "Score", "Puntos" },
     ["MÀU NHẤN"] = { "WARNA AKSEN", "ACCENT COLOR", "KULAY" },
     ["KHUNG"] = { "KOTAK", "BOX", "KAHON" },
     ["Cỡ chữ"] = { "Ukuran teks", "Text size", "Laki ng teks" },
@@ -14449,6 +14465,7 @@ local CHAT_TR = {
     ["Số tin"] = { "Jumlah pesan", "Messages", "Bilang ng mensahe" },
     ["Ẩn nền (s)"] = { "Sembunyikan latar (s)", "Hide background (s)", "Itago ang background (s)" },
     ["Ẩn chữ (s)"] = { "Sembunyikan teks (s)", "Hide text (s)", "Itago ang teks (s)" },
+    ["Chữ trên đầu"] = { "Teks di atas kepala", "Text above head", "Teks sa ulo" },
     ["Gửi không dấu"] = { "Kirim tanpa diakritik", "Send without accents", "Ipadala nang walang tuldik" },
     ["Dọn chat gốc"] = { "Bersihkan chat asli", "Clear original chat", "Linisin ang orihinal na chat" },
     ["KHÁC"] = { "LAINNYA", "OTHER", "IBA PA" },
@@ -14490,6 +14507,7 @@ local CFG = {
     msgfade = 0,             -- sau may giay thi an ca chu (0 = giu chu)
     visible = true,          -- bat / tat chat
     btnx = -1, btny = -1,    -- vi tri nut bat / tat (%), -1 = canh khung chat
+    bubble = true,           -- chu noi tren dau nguoi dang noi
     wipe_original = false,   -- day dong chat goc ra khoi khung
     accent = 1,              -- mau nhan giao dien (1-4)
     no_accent = true,        -- gui khong dau de nguoi khong dung script van doc duoc
@@ -14570,8 +14588,8 @@ local function findLink(word)
 end
 
 -- ================= kho tin nhan =================
-local chat = { main = {}, trade = {}, dm = {}, near = {}, server = {} }
-local unread = { main = 0, trade = 0, dm = 0, near = 0, server = 0 }
+local chat = { main = {}, trade = {}, dm = {}, near = {}, news = {} }
+local unread = { main = 0, trade = 0, dm = 0, near = 0, news = 0 }
 local names = {}                       -- id -> ten (de hien DM)
 local open = imgui.new.bool(false)
 local lastUse, lastMsg = 0, 0
@@ -14583,7 +14601,7 @@ local function add(list, kind, m)
     if last and last.who == m.who and last.text == m.text and last.out == m.out then
         last.times = (last.times or 1) + 1          -- gop tin lap: hien xN
     else
-        list[#list + 1] = { who = m.who, text = m.text, color = m.color, out = m.out, time = os.date("%H:%M"), id = m.id }
+        list[#list + 1] = { who = m.who, text = m.text, color = m.color, out = m.out, time = os.date("%H:%M"), id = m.id, tr = m.tr }
         if #list > KEEP then table.remove(list, 1) end
     end
     if tab ~= kind and not m.out then unread[kind] = unread[kind] + 1 end
@@ -14633,14 +14651,22 @@ local function saveInfo()
     f:close()
 end
 
+local bubble = { list = {} }                -- id -> { text, at, life }
+function bubble.add(id, text)
+    local life = 5 + #text * 0.06
+    if life > 10 then life = 10 end
+    bubble.list[id] = { text = text, at = now(), life = life }
+end
+
 local function receive(who, id, text, color)
     if not text:find("[%w\128-\255]") then return end
     if who ~= "" and infoOf(who).mute then return end
     local m = { who = who, id = id, text = text, color = color }
+    if id then bubble.add(id, text) end
     add(chat.main, "main", m)
+    if who == "" then add(chat.news, "news", m) end      -- log cua server
     if isTrade(text) then add(chat.trade, "trade", m) end
     local me, myId = myName()
-    if who == "" then add(chat.server, "server", m) end
     if id and myId then
         local okn, found, ped = pcall(sampGetCharHandleBySampPlayerId, id)
         if id == myId then add(chat.near, "near", m)
@@ -14677,6 +14703,13 @@ if hasEv then
             if not out and not infoOf(name).mute then add(thread(id), "dm", { who = name, id = id, text = body }) end  -- tin di da them luc bam gui
         else
             receive("", nil, clean, rgb)
+            -- server gui chat dang "Ten(12): noi dung": van hien chu tren dau
+            local who, pid, said = clean:match("^([%w_%[%]%.%$@=]+)%s*%((%d+)%)%s*:%s*(.+)$")
+            pid = tonumber(pid)
+            if pid then
+                local ok, real = pcall(sampGetPlayerNickname, pid)
+                if ok and real == who and not infoOf(who).mute then bubble.add(pid, said) end
+            end
         end
         if CFG.hide_original and CFG.visible then return false end
     end
@@ -14958,75 +14991,212 @@ local function clientCommand(cmd)
     else warn, warnUntil = T("Không gọi được lệnh, hãy gõ ") .. cmd, now() + 4; open[0] = true end
 end
 
+do  -- ================= the ho so (co animation) =================
+local A = { id = nil, t = 0, last = -9, closing = nil, press = {}, did = nil }
+local ACC = { { 0, 190, 255 }, { 235, 55, 80 }, { 160, 110, 255 }, { 40, 205, 130 } }
+local function ease(k) k = math.max(0, math.min(1, k)); return 1 - (1 - k) ^ 3 end
+local function back(k) k = math.max(0, math.min(1, k)) - 1; return 1 + 2.7 * k * k * k + 1.7 * k * k end
+
+local function txt(d, x, y, c, str, maxw, center, scale)
+    scale = scale or A.fs
+    imgui.SetWindowFontScale(scale)
+    local size = imgui.CalcTextSize(str)
+    if maxw and size.x > maxw then
+        imgui.SetWindowFontScale(scale * maxw / size.x)
+        size = imgui.CalcTextSize(str)
+    end
+    d:AddText(V(center and x - size.x / 2 or x, y - size.y / 2), c, str)
+    imgui.SetWindowFontScale(A.fs)
+end
+
+-- nut: truot vao lan luot, lun xuong khi giu, loe sang khi bam
+local function btn(d, key, label, x, y, w, h, rgb, order)
+    local k = ease((A.age - 0.08 - order * 0.045) / 0.25) * A.out
+    local dy = (1 - k) * h * 0.7
+    imgui.SetCursorScreenPos(V(x, y))
+    local hit = imgui.InvisibleButton("##pf_" .. key, V(w, h))
+    local p = A.press[key] or { v = 0, at = -9 }
+    A.press[key] = p
+    p.v = p.v + ((imgui.IsItemActive() and 1 or 0) - p.v) * math.min(1, A.dt * 18)
+    if hit then p.at = now() end
+    local sx, sy = w * 0.025 * p.v, h * 0.07 * p.v
+    local a, b = V(x + sx, y + sy + dy), V(x + w - sx, y + h - sy + dy)
+    d:AddRectFilled(a, b, col(rgb[1], rgb[2], rgb[3], 235 * k), h * 0.24)
+    d:AddRectFilled(a, V(b.x, a.y + (b.y - a.y) * 0.48), col(255, 255, 255, 22 * k), h * 0.24, 3)
+    local f = (now() - p.at) / 0.35
+    if f < 1 then d:AddRectFilled(a, b, col(255, 255, 255, 110 * (1 - f) * k), h * 0.24) end
+    txt(d, x + w / 2, y + h / 2 + dy, col(255, 255, 255, 255 * k), label, w * 0.9, true)
+    return hit and not A.closing
+end
+
+local function close() A.closing = A.closing or now() end
+
+local function discordOf(name)
+    local f = io.open(getWorkingDirectory() .. "/gforce_match/known.txt", "r")
+    if not f then return nil end
+    local found
+    for line in f:lines() do
+        local n, did = line:match("^(%S+) (%d+)")
+        if n == name then found = did; break end
+    end
+    f:close()
+    return found
+end
+
+local function header(d, x, y, w, h, id, name, sh)
+    local acc = ACC[CFG.accent] or ACC[1]
+    local ok, c = pcall(sampGetPlayerColor, id)
+    c = ok and c % 16777216 or 0xFFFFFF
+    local r, g, b = math.floor(c / 65536), math.floor(c / 256) % 256, c % 256
+    local al = A.alpha
+    d:AddRectFilled(V(x, y), V(x + w, y + h), col(acc[1] * 0.28, acc[2] * 0.28, acc[3] * 0.34, 255 * al), 18, 3)
+    local sweep = (now() * 0.35) % 1.6 - 0.3          -- vet sang chay ngang
+    local gx = x + w * sweep
+    local x1, x2 = math.max(x, gx), math.min(x + w, gx + w * 0.1)
+    if x2 > x1 then d:AddRectFilled(V(x1, y), V(x2, y + h), col(255, 255, 255, 14 * al)) end
+    d:AddRectFilled(V(x, y + h - 4), V(x + w * ease(A.age / 0.5), y + h), col(acc[1], acc[2], acc[3], 255 * al))
+
+    local rad = h * 0.32 * back((A.age - 0.05) / 0.35)
+    local cx, cy = x + h * 0.52, y + h / 2
+    if rad > 1 then
+        d:AddCircleFilled(V(cx, cy), rad, col(r * 0.45, g * 0.45, b * 0.45, 255 * al), 40)
+        txt(d, cx, cy, col(255, 255, 255, 255 * al), name:gsub("^%[.-%]", ""):sub(1, 1):upper(), nil, true, A.fs * 1.7)
+        local spin = now() * 2.2                          -- vong cung xoay quanh avatar
+        for k = 0, 1 do
+            d:PathArcTo(V(cx, cy), rad + 6, spin + k * math.pi, spin + k * math.pi + 2.0, 20)
+            d:PathStroke(col(acc[1], acc[2], acc[3], 255 * al), false, 3)
+        end
+        local pulse = (now() * 0.9) % 1                   -- cham online nhap nhay
+        local dot = V(cx + rad * 0.72, cy + rad * 0.72)
+        d:AddCircleFilled(dot, rad * 0.18 + rad * 0.2 * pulse, col(60, 220, 120, 120 * (1 - pulse) * al), 20)
+        d:AddCircleFilled(dot, rad * 0.18, col(60, 220, 120, 255 * al), 20)
+    end
+    local tx = x + h * 1.05 + (1 - ease((A.age - 0.08) / 0.3)) * w * 0.12
+    txt(d, tx, y + h * 0.39, col(r, g, b, 255 * al), name, x + w - h * 0.5 - tx, false, A.fs * 1.3)
+    txt(d, tx, y + h * 0.68, col(190, 200, 220, 255 * al), "ID " .. id, nil, false, A.fs * 0.85)
+end
+
+local function stats(d, x, y, w, h, id)
+    local value = T("Không ở gần bạn")
+    local state = ""
+    if sampGetCharHandleBySampPlayerId then
+        local found, ped = sampGetCharHandleBySampPlayerId(id)
+        if found and doesCharExist(ped) then
+            local px, py, pz = getCharCoordinates(ped)
+            local a, b, c = getCharCoordinates(PLAYER_PED)
+            value = string.format("%.0f m", math.sqrt((px - a) ^ 2 + (py - b) ^ 2 + (pz - c) ^ 2))
+            state = isCharInAnyCar(ped) and T("đang lái xe") or T("đang đi bộ")
+        end
+    end
+    local up = ease((A.age - 0.1) / 0.6)                  -- so chay tu 0 len
+    local cards = {
+        { tostring(math.floor(sampGetPlayerScore(id) * up + 0.5)), T("Điểm") },
+        { tostring(math.floor(sampGetPlayerPing(id) * up + 0.5)), "Ping" },
+        { value, state },
+    }
+    local cw = (w - 16) / 3
+    for i, c in ipairs(cards) do
+        local k = ease((A.age - 0.06 - i * 0.05) / 0.28) * A.out
+        local cx, cy = x + (i - 1) * (cw + 8), y + (1 - k) * h * 0.5
+        d:AddRectFilled(V(cx, cy), V(cx + cw, cy + h), col(38, 46, 68, 235 * k), 12)
+        txt(d, cx + cw / 2, cy + h * 0.37, col(255, 255, 255, 255 * k), c[1], cw * 0.9, true, A.fs * 1.15)
+        txt(d, cx + cw / 2, cy + h * 0.76, col(150, 162, 190, 255 * k), c[2], cw * 0.9, true, A.fs * 0.75)
+    end
+end
+
 imgui.OnFrame(function() return profile[0] and not hidden() end, function(self)
-    font = hud.fonts and hud.fonts.menu
     self.HideCursor = true
     local io_ = imgui.GetIO()
     local sw, sh = io_.DisplaySize.x, io_.DisplaySize.y
     local id = shown
     if not id or not sampIsPlayerConnected(id) or sampGetPlayerNickname(id) ~= names[id] then profile[0] = false; return end
-    local name = names[id]
+    local name, t = names[id], now()
+    if A.id ~= id or t - A.last > 0.25 then           -- vua mo / doi nguoi: chay lai tu dau
+        A.id, A.t, A.closing, A.press, A.did = id, t, nil, {}, discordOf(name)
+    end
+    A.last, A.age, A.dt = t, t - A.t, math.min(io_.DeltaTime, 0.1)
+    A.out = A.closing and 1 - ease((t - A.closing) / 0.2) or 1
+    if A.closing and t - A.closing >= 0.2 then profile[0], A.closing, A.last = false, nil, -9; return end
+    A.alpha = ease(A.age / 0.22) * A.out
+
+    local keepFade = FADE
+    FADE = 1                                          -- khong mo theo khung chat
+    local font = hud.fonts and hud.fonts.menu
     if font then imgui.PushFont(font) end
-    imgui.SetNextWindowPos(V(sw * 0.3, sh * 0.05), imgui.Cond.Always)
-    imgui.SetNextWindowSize(V(sw * 0.4, 0), imgui.Cond.Always)
-    imgui.Begin(T("HỒ SƠ") .. "##gfprofile", profile, imgui.WindowFlags.NoResize + imgui.WindowFlags.NoMove + imgui.WindowFlags.NoCollapse)
-    imgui.SetWindowFontScale(math.max(28, sh * 0.048) / 24)
-    local ok, color = pcall(sampGetPlayerColor, id)
-    imgui.TextColored(rgbVec(ok and color % 16777216 or 0xFFFFFF), name .. "  (ID " .. id .. ")")
-    imgui.Separator()
-    imgui.Text(string.format(T("Điểm: %d    Ping: %d"), sampGetPlayerScore(id), sampGetPlayerPing(id)))
-    local found, ped = false, nil
-    if sampGetCharHandleBySampPlayerId then found, ped = sampGetCharHandleBySampPlayerId(id) end
-    if found and doesCharExist(ped) then
-        local x, y, z = getCharCoordinates(ped)
-        local a, b, c = getCharCoordinates(PLAYER_PED)
-        imgui.Text(string.format(T("Cách bạn %.0f m  -  %s"), math.sqrt((x - a) ^ 2 + (y - b) ^ 2 + (z - c) ^ 2),
-            isCharInAnyCar(ped) and T("đang lái xe") or T("đang đi bộ")))
-    else
-        imgui.Text(T("Không ở gần bạn"))
+    A.fs = sh * 0.04 / imgui.GetFontSize()
+    local w, h = math.max(sw * 0.4, sh * 0.72), sh * 0.88
+    local x = (sw - w) / 2
+    local y = sh * 0.06 + (1 - back(A.age / 0.35)) * sh * 0.12 + (1 - A.out) * sh * 0.08
+    imgui.SetNextWindowPos(V(x - 10, y - 10), imgui.Cond.Always)
+    imgui.SetNextWindowSize(V(w + 20, h + 20), imgui.Cond.Always)
+    local F = imgui.WindowFlags
+    imgui.Begin("##gfprofile", nil, F.NoTitleBar + F.NoResize + F.NoMove + F.NoScrollbar + F.NoBackground + F.NoSavedSettings)
+    imgui.SetWindowFontScale(A.fs)
+    local d = imgui.GetWindowDrawList()
+    d:AddRectFilled(V(x, y), V(x + w, y + h), col(17, 21, 33, 246 * A.alpha), 18)
+
+    local hh = sh * 0.17
+    header(d, x, y, w, hh, id, name, sh)
+    local pad, gap = sh * 0.022, sh * 0.014
+    local ix, iw = x + pad, w - pad * 2
+    local cy = y + hh + gap
+    stats(d, ix, cy, iw, sh * 0.11, id)
+    cy = cy + sh * 0.11 + gap
+
+    local bh = sh * 0.08
+    if A.did then
+        local copied = A.copied and t - A.copied < 1.5
+        if btn(d, "dc", copied and T("Đã copy link") or ("Discord: " .. A.did .. T("  (bấm để copy)")), ix, cy, iw, sh * 0.065, { 88, 101, 242 }, 0)
+            and setClipboardText then setClipboardText(A.did); A.copied = t end
+        cy = cy + sh * 0.065 + gap
     end
-    -- Discord ID ma GForce da biet
-    local f = io.open(getWorkingDirectory() .. "/gforce_match/known.txt", "r")
-    if f then
-        for line in f:lines() do
-            local n, did = line:match("^(%S+) (%d+)")
-            if n == name then
-                if imgui.Button("Discord: " .. did .. T("  (bấm để copy)"), V(-1, sh * 0.06)) and setClipboardText then setClipboardText(did) end
-                break
-            end
-        end
-        f:close()
+    local acc = ACC[CFG.accent] or ACC[1]
+    local half = (iw - gap) / 2
+    if btn(d, "dm", "DMs TO " .. name, ix, cy, iw, bh, { acc[1] * 0.7, acc[2] * 0.7, acc[3] * 0.7 }, 1) then
+        open[0], tab, peer, scrollDown = true, "dm", id, true
+        close()
     end
-    local w, bh = (imgui.GetContentRegionAvail().x - 8) / 2, sh * 0.075
-    if imgui.Button("DMs TO " .. name, V(-1, bh)) then
-        open[0], tab, peer, scrollDown, profile[0] = true, "dm", id, true, false
-    end
-    if imgui.Button(T("THÁCH DRIFT"), V(w, bh)) then clientCommand("/d1 vs " .. id); profile[0] = false end
-    imgui.SameLine()
-    if imgui.Button(T("MỜI ĐUA"), V(w, bh)) then
+    cy = cy + bh + gap
+    if btn(d, "drift", T("THÁCH DRIFT"), ix, cy, half, bh, { 214, 96, 32 }, 2) then clientCommand("/d1 vs " .. id); close() end
+    if btn(d, "race", T("MỜI ĐUA"), ix + half + gap, cy, half, bh, { 38, 150, 100 }, 3) then
         clientCommand("/d1 srroom")
         clientCommand("/d1 srinv " .. id)
-        profile[0] = false
+        close()
     end
-    if imgui.Button(T("VẪY CHÀO"), V(w, bh)) then
+    cy = cy + bh + gap
+    if btn(d, "wave", T("VẪY CHÀO"), ix, cy, half, bh, { 58, 72, 108 }, 4) then
         local before = tab
         tab, peer = "dm", id
         send("hi " .. name .. " :smile:")
-        tab, profile[0] = before, false
+        tab = before
+        close()
     end
-    imgui.SameLine()
     local v = infoOf(name)
-    if imgui.Button(v.mute and T("BỎ CHẶN CHAT") or T("CHẶN CHAT"), V(w, bh)) then v.mute = not v.mute; saveInfo() end
-    imgui.Text(T("Ghi chú riêng (chỉ bạn thấy):"))
-    imgui.PushItemWidth(-1)
+    if btn(d, "mute", v.mute and T("BỎ CHẶN CHAT") or T("CHẶN CHAT"), ix + half + gap, cy, half, bh,
+        v.mute and { 190, 50, 70 } or { 58, 72, 108 }, 5) then v.mute = not v.mute; saveInfo() end
+    cy = cy + bh + gap
+
+    txt(d, ix, cy + sh * 0.02, col(150, 162, 190, 255 * A.alpha), T("Ghi chú riêng (chỉ bạn thấy):"), iw, false, A.fs * 0.85)
+    imgui.SetCursorScreenPos(V(ix, cy + sh * 0.045))
+    local style = imgui.GetStyle()
+    local old = style.Alpha
+    style.Alpha = math.max(0.01, A.alpha)
+    imgui.PushItemWidth(iw)
     if imgui.InputText("##note", noteBuf, 128) then v.note = (ffi.string(noteBuf):gsub("[\t\r\n]", " ")); saveInfo() end
     imgui.PopItemWidth()
+    style.Alpha = old
+
+    local cs = sh * 0.065                                 -- nut dong
+    if btn(d, "x", "X", x + w - cs - 10, y + 10, cs, cs, { 60, 30, 44 }, 0) then close() end
+    imgui.SetWindowFontScale(1)
     imgui.End()
     if font then imgui.PopFont() end
+    FADE = keepFade
 end)
+end
 
 -- ================= giao dien =================
-local TABS = { { "main", "Chung" }, { "dm", "Riêng" }, { "trade", "Mua bán" }, { "near", "Gần" }, { "server", "Server" } }
+local TABS = { { "main", "Chung" }, { "dm", "Riêng" }, { "trade", "Mua bán" }, { "near", "Gần" }, { "news", "Thông báo" } }
 local closed, menu = {}, false
 local FLAGS = imgui.WindowFlags.NoTitleBar + imgui.WindowFlags.NoResize + imgui.WindowFlags.NoMove + imgui.WindowFlags.NoSavedSettings
 local V4 = imgui.ImVec4
@@ -15077,25 +15247,57 @@ local function done()
     imgui.PopStyleColor(6)
 end
 
-local function toggleTune()
-    if hud.tune.isOpen() then hud.tune.close() else menu, open[0], picker = false, false, false; hud.tune.open() end
+local function pickTr(tr)
+    local n = I18N.cur()
+    local s = tr[n] or tr[2]
+    if not I18N.vn then s = I18N.strip(s) end
+    return s
+end
+
+Race.onLog = function(text)
+    add(chat.news, "news", { who = "", text = "[G-FORCE] " .. text, color = 0x9AD0FF })
+end
+
+local lastWin, lastWinAt = nil, -999
+Race.onResult = function(rs)
+    local rows = rs.rows
+    if not rows then return end          -- chay mot minh: khong co nguoi thang
+    local track = rs.sub or ""
+    local w, tr = rows[1], nil
+    if rs.tone == "draw" and not rs.race then
+        tr = { "Seri  -  " .. track, "Draw  -  " .. track, "Hoà  -  " .. track, "Tabla  -  " .. track }
+    elseif w and w.value ~= "DNF" and w.value ~= "KO" then
+        local who = tostring(w.name) .. " (" .. tostring(w.value) .. ")"
+        tr = { who .. " menang  -  " .. track, who .. " won  -  " .. track,
+               who .. " đã thắng  -  " .. track, "Nanalo si " .. who .. "  -  " .. track }
+    else
+        return
+    end
+    if tr[2] == lastWin and now() - lastWinAt < 120 then return end
+    lastWin, lastWinAt = tr[2], now()
+    add(chat.news, "news", { who = "", text = pickTr(tr), tr = tr, color = 0xFFD23C })
 end
 
 local function topBar(x, y, w, h)
+    for _, m in ipairs(chat.news) do          -- doi ngon ngu thi doi theo
+        if m.tr then m.text = pickTr(m.tr) end
+    end
     window("##gfc_bar", x, y, w, h, math.min(CFG.bg + 0.35, 0.94), imgui.WindowFlags.NoScrollbar)
     local d, o = imgui.GetWindowDrawList(), imgui.GetWindowPos()
     local list = {}
     for _, t in ipairs(TABS) do if not closed[t[1]] then list[#list + 1] = t end end
     local line = imgui.GetTextLineHeight()
-    local more, tune = line * 2.1, imgui.CalcTextSize("TUNE").x + line * 1.1
+    local more = line * 2.1
     local widths, total = {}, 0
     for i, t in ipairs(list) do
         widths[i] = imgui.CalcTextSize(T(t[2])).x + line * ((tab == t[1] and t[1] ~= "main") and 1.7 or 0.8)
         total = total + widths[i]
     end
-    local room = w - more - tune - 12
+    local room = w - more - 12
     local fit = room / total
-    if fit < 1 then imgui.SetWindowFontScale(K * math.max(fit, 0.65)) end      -- khung hep: thu chu tab
+    local tabScale = K                          -- mot co chu duy nhat cho moi tab (khong dung math.max / math.min)
+    if fit < 0.65 then tabScale = K * 0.65 elseif fit < 1 then tabScale = K * fit end
+    imgui.SetWindowFontScale(tabScale)
     local th = imgui.GetTextLineHeight()
     local cx = 6
     for i, t in ipairs(list) do
@@ -15119,18 +15321,11 @@ local function topBar(x, y, w, h)
             imgui.SetWindowFontScale(K * 0.6)
             local s = imgui.CalcTextSize(n)
             d:AddText(V(c.x - s.x / 2, c.y - s.y / 2), col(255, 255, 255), n)
-            imgui.SetWindowFontScale(K * math.max(math.min(fit, 1), 0.65))
+            imgui.SetWindowFontScale(tabScale)
         end
         cx = cx + tw
     end
     imgui.SetWindowFontScale(K)
-    -- nut TUNE: mo duoc ca khi dang trong tran
-    local tx = w - more - tune
-    imgui.SetCursorPos(V(tx, 0))
-    if imgui.InvisibleButton("##gfc_tune", V(tune, h)) then toggleTune() end
-    local on = hud.tune.isOpen()
-    d:AddRectFilled(V(o.x + tx + 3, o.y + 7), V(o.x + tx + tune - 3, o.y + h - 7), on and accent(255) or col(40, 48, 68, 240), 10 * K)
-    textAt(d, o.x + tx + (tune - imgui.CalcTextSize("TUNE").x) / 2, o.y + (h - line) / 2, col(255, 255, 255), "TUNE")
     imgui.SetCursorPos(V(w - more, 0))
     if imgui.InvisibleButton("##gfc_more", V(more, h)) then menu = not menu end
     for k = -1, 1 do d:AddCircleFilled(V(o.x + w - more / 2 + k * line * 0.42, o.y + h / 2), line * 0.12, col(255, 255, 255), 10) end
@@ -15172,9 +15367,10 @@ local function menuWindow(x, y, w, sh)
     step(T("Độ đậm nền"), "bg", 0.1, 0, 0.9, "%.1f")
     title(T("HIỂN THỊ"))
     step(T("Số tin"), "lines", 1, 2, 12, "%d")
-    step(T("Ẩn nền (s)"), "barfade", 1, 0, 20, "%d")
-    step(T("Ẩn chữ (s)"), "msgfade", 1, 0, 60, "%d")
+    step(T("Ẩn nền (s)"), "barfade", 5, 0, 60, "%d")
+    step(T("Ẩn chữ (s)"), "msgfade", 5, 0, 60, "%d")
     check(T("Gửi không dấu"), "no_accent")
+    check(T("Chữ trên đầu"), "bubble")
     check(T("Dọn chat gốc"), "wipe_original")
     title(T("KHÁC"))
     for _, t in ipairs(TABS) do
@@ -15271,7 +15467,7 @@ end
 local function typeHint(x, y, sh)
     window("##gfc_hint", x, y, sh * 0.6 * K, 0, math.max(CFG.bg, 0.5))
     if imgui.InvisibleButton("##gfc_type", V(-1, imgui.GetTextLineHeight() * 1.2)) then
-        if tab == "server" then selectTab("main") end
+        if tab == "news" then selectTab("main") end
         if not (tab == "dm" and not peer) then open[0], scrollDown = true, true end
     end
     local p = imgui.GetItemRectMin()
@@ -15300,7 +15496,9 @@ local function drawChat(self)
     local total = unread.main + unread.dm + unread.trade
     FADE = 1
     if CFG.btnx >= 0 then bx, by = (sw - side) * CFG.btnx / 100, (sh - side) * CFG.btny / 100 end
-    window("##gfc_power", bx, by, side, side, CFG.visible and 0.6 or 0.45, imgui.WindowFlags.NoScrollbar)
+    -- chat dang khong nhin thay (da tat, hoac tu an): bam nut luon luon hien lai
+    local gone = not CFG.visible or (CFG.barfade > 0 and now() - lastUse > CFG.barfade)
+    window("##gfc_power", bx, by, side, side, gone and 0.75 or 0.6, imgui.WindowFlags.NoScrollbar)
     local d, o = imgui.GetWindowDrawList(), imgui.GetWindowPos()
     imgui.InvisibleButton("##gfc_toggle", V(side - 12, side - 12))
     local what, nx, ny = hud.drag(pbtn, bx, by, side, sw, sh)
@@ -15308,14 +15506,14 @@ local function drawChat(self)
         CFG.btnx, CFG.btny = nx, ny
         if what == "drop" then saveCfg() end
     elseif what == "click" then
-        if not (CFG.visible and CFG.barfade > 0 and now() - lastUse > CFG.barfade) then CFG.visible = not CFG.visible end
+        CFG.visible = gone
         open[0], menu, lastUse = false, false, now()
         saveCfg()
     end
-    local c = col(255, 255, 255, CFG.visible and 200 or 110)        -- bong bong chat
+    local c = col(255, 255, 255, gone and 140 or 230)                  -- bong bong chat
     d:AddRectFilled(V(o.x + side * 0.22, o.y + side * 0.26), V(o.x + side * 0.78, o.y + side * 0.62), c, side * 0.1)
     d:AddTriangleFilled(V(o.x + side * 0.32, o.y + side * 0.6), V(o.x + side * 0.48, o.y + side * 0.6), V(o.x + side * 0.3, o.y + side * 0.78), c)
-    if not CFG.visible then
+    if gone then
         d:AddLine(V(o.x + side * 0.2, o.y + side * 0.8), V(o.x + side * 0.8, o.y + side * 0.2), col(235, 60, 70), 5)
         if total > 0 then d:AddCircleFilled(V(o.x + side * 0.78, o.y + side * 0.22), side * 0.11, col(255, 200, 40), 12) end
     end
@@ -15369,6 +15567,146 @@ end, function(self)
     end
 end)
 
+-- ================= chu noi tren dau =================
+do
+local function clip(v) if v < 0 then return 0 elseif v > 1 then return 1 end return v end
+
+-- chia tin thanh cac dong: chu, icon :smile:, sticker dong
+local function layout(text, font, size, maxw)
+    imgui.PushFont(font)
+    local k = size / imgui.GetFontSize()
+    local function width(s) return imgui.CalcTextSize(s).x * k end
+    local space = width(" ")
+    local lines = { { w = 0, h = size } }
+    local function push(item)
+        local l = lines[#lines]
+        if #l > 0 and l.w + space + item.w > maxw then
+            if #lines >= 4 then return false end
+            l = { w = 0, h = size }
+            lines[#lines + 1] = l
+        end
+        if #l > 0 then l.w = l.w + space end
+        item.x = l.w
+        l[#l + 1] = item
+        l.w = l.w + item.w
+        if item.h > l.h then l.h = item.h end
+        return true
+    end
+    for token in text:gmatch("%S+") do
+        local code = token:match("^:([%w_]+):$")
+        if code and gifs[code] then
+            if not push({ gif = code, w = size * 3, h = size * 3 }) then break end
+        elseif code and ICONS[code] then
+            if not push({ icon = code, w = size, h = size }) then break end
+        else
+            if not I18N.vn then token = I18N.strip(token) end
+            local part, full = "", false
+            for ch in token:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+                if part ~= "" and width(part .. ch) > maxw then
+                    if not push({ s = part, w = width(part), h = size }) then full = true; break end
+                    part = ""
+                end
+                part = part .. ch
+            end
+            if full or not push({ s = part, w = width(part), h = size }) then break end
+        end
+    end
+    imgui.PopFont()
+    return lines
+end
+
+local function draw()
+    local font = hud.fonts and hud.fonts.menu
+    if not font then return end
+    local io_ = imgui.GetIO()
+    local sh = io_.DisplaySize.y
+    local mx, my, mz = getCharCoordinates(PLAYER_PED)
+    local _, me = myName()
+    local d = imgui.GetBackgroundDrawList()
+    local t = now()
+    for id, b in pairs(bubble.list) do
+        local age = t - b.at
+        if age > b.life then
+            bubble.list[id] = nil
+        else
+            local ped
+            if id == me then ped = PLAYER_PED
+            elseif sampIsPlayerConnected(id) then
+                local ok, h = sampGetCharHandleBySampPlayerId(id)
+                if ok and doesCharExist(h) then ped = h end
+            end
+            if ped then
+                local x, y, z = getCharCoordinates(ped)
+                local far = math.sqrt((x - mx) ^ 2 + (y - my) ^ 2 + (z - mz) ^ 2)
+                if far < 30 and isPointOnScreen(x, y, z + 1.2, 0.5) then
+                    local sx, sy = convert3DCoordsToScreen(x, y, z + 1.2)
+                    local size = sh * 0.034 * (1 - 0.25 * far / 30)
+                    local lines = layout(b.text, font, size, sh * 0.5)
+                    local w, h = 0, 0
+                    for _, l in ipairs(lines) do
+                        if l.w > w then w = l.w end
+                        h = h + l.h
+                    end
+                    local alpha = clip(age / 0.15)
+                    local left = clip((b.life - age) / 0.5)
+                    if left < alpha then alpha = left end
+                    local padx, pady, tail = size * 0.55, size * 0.35, size * 0.4
+                    local rise = (1 - clip(age / 0.2)) * size * 0.6
+                    local bottom = sy - sh * 0.045 + rise          -- chua cho ten nhan vat
+                    local x1, x2 = sx - w / 2 - padx, sx + w / 2 + padx
+                    local y2 = bottom - tail
+                    local y1 = y2 - h - pady * 2
+                    local a = ACCENTS_UI[CFG.accent] or ACCENTS_UI[1]
+                    local function c(r, g, bl, al)
+                        return imgui.ColorConvertFloat4ToU32(imgui.ImVec4(r / 255, g / 255, bl / 255, al / 255 * alpha))
+                    end
+                    local back = c(14, 18, 30, 220)
+                    d:AddRectFilled(V(x1, y1), V(x2, y2), back, size * 0.55)
+                    d:AddRect(V(x1, y1), V(x2, y2), c(a[1], a[2], a[3], 200), size * 0.55, 15, 2)
+                    d:AddTriangleFilled(V(sx - tail, y2), V(sx + tail, y2), V(sx, bottom), back)
+                    local cy = y1 + pady
+                    for _, l in ipairs(lines) do
+                        local cx = sx - l.w / 2
+                        for _, it in ipairs(l) do
+                            local px, py = cx + it.x, cy + (l.h - it.h) / 2
+                            if it.s then
+                                d:AddTextFontPtr(font, size, V(px + 1, py + 1), c(0, 0, 0, 180), it.s)
+                                d:AddTextFontPtr(font, size, V(px, py), c(255, 255, 255, 255), it.s)
+                            elseif it.gif then
+                                d:AddImage(frameOf(it.gif), V(px, py), V(px + it.w, py + it.h), V(0, 0), V(1, 1), c(255, 255, 255, 255))
+                            else
+                                local keep = FADE
+                                FADE = alpha
+                                ICONS[it.icon](d, px, py, size)
+                                FADE = keep
+                            end
+                        end
+                        cy = cy + l.h
+                    end
+                end
+            end
+        end
+    end
+end
+
+local lastErr
+local frame = imgui.OnFrame(function()
+    if not CFG.bubble or not CFG.visible or next(bubble.list) == nil then return false end
+    if type(isGamePaused) == "function" and isGamePaused() then return false end
+    if hidden() then return false end
+    return convert3DCoordsToScreen ~= nil and isPointOnScreen ~= nil
+end, function(self)
+    self.HideCursor = true
+    loadGifs()
+    local ok, err = pcall(draw)
+    if not ok and lastErr ~= tostring(err) then
+        lastErr = tostring(err)
+        print("[G-FORCE] loi chu tren dau: " .. lastErr)
+    end
+end)
+frame.HideCursor = true
+end
+
 -- ================= don chat SAMP goc =================
 -- MonetLoader khong co ham an / doc khung chat. Tin tu server da bi chan o tren; con lai la tin cua client va
 -- cua script khac, nen dinh ky day chung ra khoi khung bang cac dong trong.
@@ -15381,7 +15719,15 @@ function M.run()
     while not isSampAvailable() do wait(200) end
     loadCfg()
     saveCfg()          -- de config.txt co san cac dong can sua
+    if (CFG.barfade > 0 and CFG.barfade < 5) or (CFG.msgfade > 0 and CFG.msgfade < 5) then   -- cuu cau hinh an qua nhanh
+        CFG.visible, CFG.barfade, CFG.msgfade = true, 0, 0
+        saveCfg()
+    end
     sampRegisterChatCommand("gfchat", function() CFG.visible = not CFG.visible; open[0], lastUse = false, now(); saveCfg() end)
+    sampRegisterChatCommand("gfchatreset", function()
+        CFG.visible, CFG.barfade, CFG.msgfade, CFG.btnx, CFG.btny = true, 0, 0, -1, -1
+        open[0], lastUse = false, now(); saveCfg()
+    end)
     sampRegisterChatCommand("gfpro", function(a) if tonumber(a) then showProfile(tonumber(a)) end end)
     if not hasEv then
         sampAddChatMessage("[gfchat] thieu thu vien samp.events", -1)
