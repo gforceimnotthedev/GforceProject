@@ -18,6 +18,7 @@ local DEFAULT = {
     enabled   = true,
     hud       = true,
     fpv       = false,  -- goc nhin thu nhat
+    fpv_x = 80, fpv_y = 3,
     fp_x      = -0.38,  -- trai (-) / phai (+) tinh tu tam xe
     fp_y      = 0.05,   -- lui (-) / toi (+)
     fp_z      = 0.62,   -- do cao mat
@@ -83,12 +84,6 @@ local DEFAULT = {
     musicvol  = 0.6,    -- am luong nhac
     musicfade = 1.5,    -- thoi gian fade in/out (giay)
     accr = 0.79, accg = 0.65, accb = 0.40,      -- mau nhan cua bang cai dat
-    bgr = 0.043, bgg = 0.043, bgb = 0.051,      -- mau nen bang
-    menualpha = 0.97,   -- do dac nen bang
-    fademin = 0.18,     -- do dac khi dang giu thanh truot
-    menuw = 0.82, menuh = 0.90,                 -- kich thuoc bang (ti le man hinh)
-    bgimage = true,     -- dung anh driftcam_skins/menu_bg.png (.jpg) neu co
-    bgimgalpha = 0.45,  -- do ro cua anh nen
     -- intro
     intro_on = true,       -- hien intro khi vao server
     intro_music = true,
@@ -139,6 +134,22 @@ local DEFAULT = {
     fly_lockrot = true,    -- cam xoay theo huong nhan vat
     fly_ox = 0.0, fly_oy = -5.0, fly_oz = 1.8,   -- vi tri cam: phai, truoc, cao (m)
     fly_tx = 0.0, fly_ty = 0.0,  fly_tz = 0.6,   -- diem nhin: phai, truoc, cao (m)
+    -- vuot de nhin quanh khi ngoi xe
+    look_on = true,
+    look_sens = 1.0,
+    look_back = 3.0,       -- toc do quay ve goc khi xe chay
+    -- tune
+    tune_on = true,
+    tune_race_lock = false, -- true = tat tune khi dang dua
+    -- lai bang nghieng may
+    tilt_on = false,
+    tilt_range = 60.0,     -- nghieng bao nhieu do thi het lai
+    tilt_curve = 1.5,      -- 1 = tuyen tinh, cao hon = em o giua
+    tilt_power = 1.0,      -- luc lai toi da (1 = 100%)
+    tilt_dead = 2.0,       -- vung chet o giua (do)
+    tilt_zero = 0.0,       -- goc giua (nut CAN GIUA de dat lai)
+    tilt_inv = false,
+
 }
 local cfg = {}
 for k, v in pairs(DEFAULT) do cfg[k] = v end
@@ -219,7 +230,7 @@ local I18N_T = {
     fly_up = { "NAIK", "UP", "LÊN", "TAAS" },
     fly_down = { "TURUN", "DOWN", "XUỐNG", "BABA" },
     fly_hidden = { "Tombol disembunyikan. Ketuk pojok kanan atas untuk menampilkan.", "UI hidden. Tap the top-right corner to show it.", "Đã ẩn nút. Chạm góc trên bên phải để hiện lại.", "Nakatago. I-tap ang kanang itaas para ipakita." },
-    fpv = { "Sudut pandang orang pertama", "First-person view", "Góc nhìn thứ nhất", "First-person view" },
+    fpv = { "Sudut pandang orang pertama", "First-person view", "Góc nhìn thứ nhất", "Unang-taong pananaw" },
     fp_x = { "FPV: kiri - kanan", "FPV: left - right", "Góc nhất: trái - phải", "FPV: kaliwa - kanan" },
     fp_y = { "FPV: mundur - maju", "FPV: back - forward", "Góc nhất: lùi - tới", "FPV: atras - abante" },
     fp_z = { "FPV: tinggi", "FPV: height", "Góc nhất: cao - thấp", "FPV: taas" },
@@ -278,20 +289,7 @@ local I18N_T = {
     accr = { "Aksen: merah", "Accent: red", "Màu nhấn: đỏ", "Accent: pula" },
     accg = { "Aksen: hijau", "Accent: green", "Màu nhấn: xanh lá", "Accent: berde" },
     accb = { "Aksen: biru", "Accent: blue", "Màu nhấn: xanh dương", "Accent: asul" },
-    bgr = { "Latar: merah", "Background: red", "Màu nền: đỏ", "Background: pula" },
-    bgg = { "Latar: hijau", "Background: green", "Màu nền: xanh lá", "Background: berde" },
-    bgb = { "Latar: biru", "Background: blue", "Màu nền: xanh dương", "Background: asul" },
-    menualpha = { "Kepekatan latar", "Background opacity", "Độ đậm của nền", "Opacity ng background" },
-    fademin = { "Kepekatan saat menggeser", "Opacity while dragging", "Độ đậm khi kéo thanh trượt", "Opacity habang nagda-drag" },
-    menuw = { "Lebar panel", "Panel width", "Chiều rộng bảng", "Lapad ng panel" },
-    menuh = { "Tinggi panel", "Panel height", "Chiều cao bảng", "Taas ng panel" },
-    bgimage = { "Pakai gambar latar", "Use a background image", "Dùng ảnh nền", "Gumamit ng larawang background" },
-    bgimgalpha = { "Kejelasan gambar latar", "Background image strength", "Độ rõ của ảnh nền", "Linaw ng larawang background" },
-    bg_reload = { "MUAT ULANG GAMBAR", "RELOAD IMAGE", "TẢI LẠI ẢNH", "I-RELOAD ANG LARAWAN" },
-    bg_tip = { "Taruh menu_bg.png atau menu_bg.jpg di: %s", "Put menu_bg.png or menu_bg.jpg in: %s", "Đặt menu_bg.png hoặc menu_bg.jpg vào: %s", "Ilagay ang menu_bg.png o menu_bg.jpg sa: %s" },
-    bg_none = { "Belum ada gambar latar.", "No background image loaded.", "Chưa có ảnh nền.", "Wala pang larawang background." },
     hdr_accent = { "Warna aksen", "Accent color", "Màu nhấn", "Kulay ng accent" },
-    hdr_bg = { "Latar belakang", "Background", "Nền bảng", "Background" },
     title = { "G-FORCE - Pengaturan", "G-FORCE - Settings", "G-FORCE - Cài đặt", "G-FORCE - Mga Setting" },
     lang_label = { "Bahasa", "Language", "Ngôn ngữ", "Wika" },
     enabled = { "Aktifkan kamera drift", "Enable drift camera", "Bật camera drift", "I-on ang drift camera" },
@@ -441,6 +439,16 @@ local I18N_T = {
     update_check = { "PERIKSA PEMBARUAN", "CHECK FOR UPDATE", "KIỂM TRA CẬP NHẬT", "SURIIN ANG UPDATE" },
     update_upgrade = { "PERBARUI KE VERSI %d", "UPDATE TO VERSION %d", "CẬP NHẬT LÊN BẢN %d", "I-UPDATE SA BERSYON %d" },
     update_news = { "APA YANG BARU", "WHAT'S NEW", "CÓ GÌ MỚI", "ANO ANG BAGO" },
+    tilt_on = { "Kemudi dengan memiringkan HP (tombol belok disembunyikan)", "Tilt to steer (hides the turn buttons)", "Lái bằng cách nghiêng máy (ẩn nút quẹo)", "Ikiling ang phone para lumiko (tago ang mga pindutan)" },
+    tilt_range = { "Sudut setir penuh (besar = kurang peka)", "Angle for full lock (higher = less sensitive)", "Góc nghiêng để hết lái (cao = bớt nhạy)", "Anggulo para sa full na liko (mataas = hindi sensitibo)" },
+    tilt_curve = { "Kelembutan di tengah", "Softness near center", "Độ êm ở giữa (cao = êm)", "Lambot sa gitna" },
+    tilt_power = { "Tenaga setir maksimum", "Maximum steering", "Lực lái tối đa", "Pinakamalakas na liko" },
+    tilt_dead = { "Zona mati di tengah", "Center dead zone", "Vùng chết ở giữa", "Dead zone sa gitna" },
+    tilt_inv = { "Balik arah", "Invert direction", "Đảo chiều lái", "Baliktarin ang direksyon" },
+    tilt_center = { "KALIBRASI TENGAH", "RECENTER", "CÂN GIỮA", "I-CENTER" },
+    look_on = { "Geser untuk melihat sekitar", "Swipe to look around", "Vuốt để nhìn xung quanh", "Mag-swipe para tumingin sa paligid" },
+    look_sens = { "Sensitivitas geser", "Swipe sensitivity", "Độ nhạy vuốt", "Sensitivity ng swipe" },
+    look_back = { "Kecepatan kembali saat jalan", "Return speed while driving", "Tốc độ quay về khi chạy", "Bilis ng pagbalik habang umaandar" },
 }
 function I18N.strip(s)
     return (s:gsub("[\194-\244][\128-\191]*", function(c) return I18N_ACC[c] or "?" end))
@@ -675,6 +683,7 @@ local st = {
     steer = 0, lastH = nil, stickT = -10, src = "-",
     revMode = false, rev = 0, revT = 0, stopT = 0,
     revV = 0, revSide = 1, sinceSlow = 0, yawRate = 0,
+    look = { yaw = 0, id = nil, drag = false, x = 0, y = 0 },
 }
 local drift = { cur = 0, total = 0, best = 0, timer = 0 }
 local hud = { visible = false, kmh = 0, wheelDeg = 0, gear = "N", resetPos = false, dirty = false, err = nil, errShown = nil }
@@ -2136,6 +2145,7 @@ Intro.login = (function()
         guest   = { "Main sebagai tamu", "Play as guest", "Chơi với tư cách khách", "Maglaro bilang bisita" },
         as      = { "Masuk sebagai", "Signing in as", "Đang đăng nhập acc", "Magsa-sign in bilang" },
         loading = { "Memuat profil...", "Loading profile...", "Đang tải hồ sơ...", "Nilo-load ang profile..." },
+        auto    = { "Masuk otomatis dalam %d...", "Signing in in %d...", "Tự đăng nhập sau %d...", "Awtomatikong papasok sa %d..." },
         go      = { "Lanjutkan", "Continue", "Tiếp tục", "Magpatuloy" },
         other   = { "Ganti akun", "Use another account", "Đổi tài khoản", "Ibang account" },
         copied  = { "Tautan disalin. Buka di browser, lalu masukkan kode.", "Link copied. Open it in your browser, then enter the code.", "Đã copy link. Mở bằng trình duyệt rồi nhập mã.", "Nakopya ang link. Buksan sa browser, saka ilagay ang code." },
@@ -2161,7 +2171,7 @@ Intro.login = (function()
 
     function L.show()
         if L.open or L.done then return end
-        L.open, t, leaving, okT = true, 0, nil, nil
+        L.open, t, leaving, okT, L.autoAt = true, 0, nil, nil, nil
     end
 
     function L.register(fonts, race, setLang)
@@ -2200,24 +2210,26 @@ Intro.login = (function()
             local base = imgui.GetFontSize() / math.max(io.FontGlobalScale, 0.01)
             local function scale(px) imgui.SetWindowFontScale(px * u / base / io.FontGlobalScale) end
 
-            -- nen dem, vach duong dua chay cheo ben phai, vach xuat phat ben trai
+            -- nen toi + vet toc do, the dang nhap o giua
             local clipped = pcall(dl.PushClipRectFullScreen, dl)   -- khong bi cat theo le cua so
-            dl:AddRectFilled(V(-40, -40), V(sw + 40, sh + 40), col32(0.035, 0.05, 0.09, leaving and 1 or a))
-            for i = 0, 5 do
-                local x = sw * 0.52 + i * 130 * u + (t * 24 * u) % (130 * u)
-                dl:AddLine(V(x, sh), V(x + sh * 0.45, 0), C(255, 122, 26, 0.16), (i % 2 == 0) and 26 * u or 6 * u)
-            end
-            for i = 0, math.floor(sh / (24 * u)) do
-                local y = i * 24 * u
-                local x = (i % 2) * 12 * u
-                dl:AddRectFilled(V(x, y), V(x + 12 * u, y + 24 * u), C(255, 255, 255, 0.22))
+            dl:AddRectFilled(V(-40, -40), V(sw + 40, sh + 40), col32(0.02, 0.028, 0.05, leaving and 1 or a))
+            for i = 0, 13 do
+                local y = (i * 61 * u) % sh
+                local len = (90 + (i * 47) % 210) * u
+                local x = (t * (260 + (i % 5) * 110) * u + i * 317 * u) % (sw + len) - len
+                dl:AddLine(V(x, y), V(x + len, y), C(0, 190, 255, 0.10 + (i % 3) * 0.05), (2 + i % 3) * u)
             end
 
-            local X, BW = 90 * u, 470 * u
             local U = race.up
             local modal = U ~= nil and U.latest > U.BUILD and not L.upSkip and (not U.busy or U.installing == true)
             local function text(s, x, y, px, color)
                 scale(px); dl:AddText(V(x, y), color, s)
+            end
+            local function fitText(str, x, y, px, color, room, center)
+                scale(px)
+                local sz = imgui.CalcTextSize(str)
+                if sz.x > room then scale(px * room / sz.x); sz = imgui.CalcTextSize(str) end
+                dl:AddText(V(center and x + (room - sz.x) / 2 or x, y), color, str)
             end
             local function button(id, label, x, y, w, h, fill, txt, border)
                 local hit, held = false, false
@@ -2226,92 +2238,100 @@ Intro.login = (function()
                     hit = imgui.InvisibleButton(id, V(w, h))
                     held = imgui.IsItemActive()
                 end
-                dl:AddRectFilled(V(x, y), V(x + w, y + h), fill, 10 * u)
-                if border then dl:AddRect(V(x, y), V(x + w, y + h), border, 10 * u, 15, 2 * u) end
-                if held then dl:AddRectFilled(V(x, y), V(x + w, y + h), C(255, 255, 255, 0.14), 10 * u) end
-                local px = 24
-                scale(px)
-                local sz = imgui.CalcTextSize(label)
-                if sz.x > w - 16 * u then
-                    scale(px * (w - 16 * u) / sz.x); sz = imgui.CalcTextSize(label)
-                end
-                dl:AddText(V(x + (w - sz.x) / 2, y + (h - sz.y) / 2), txt, label)
+                dl:AddRectFilled(V(x, y), V(x + w, y + h), fill, 14 * u)
+                if border then dl:AddRect(V(x, y), V(x + w, y + h), border, 14 * u, 15, 2 * u) end
+                if held then dl:AddRectFilled(V(x, y), V(x + w, y + h), C(255, 255, 255, 0.14), 14 * u) end
+                fitText(label, x + 8 * u, y + (h - 24 * u) / 2, 24, txt, w - 16 * u, true)
                 return hit and not leaving and t > 0.5
             end
 
+            local cw, ch = 900 * u, 540 * u
+            local cx, cy = (sw - cw) / 2, (sh - ch) / 2 - 30 * u + (1 - a) * 30 * u
+            local lw = 360 * u
+            local white, grey = C(255, 255, 255), C(150, 165, 195)
+            local cyan, blurple, clear = C(0, 190, 255), C(88, 101, 242), C(255, 255, 255, 0.04)
+            dl:AddRectFilled(V(cx, cy), V(cx + cw, cy + ch), C(13, 18, 32, 0.97), 26 * u)
+            dl:AddRectFilled(V(cx, cy), V(cx + lw, cy + ch), C(18, 27, 48), 26 * u)
+            dl:AddRect(V(cx, cy), V(cx + cw, cy + ch), C(0, 190, 255, 0.35), 26 * u, 15, 2 * u)
+            -- cot trai: logo
+            for i = 0, 2 do
+                local x = cx + (46 + i * 34) * u
+                dl:AddQuadFilled(V(x + 24 * u, cy + 60 * u), V(x + 42 * u, cy + 60 * u), V(x + 18 * u, cy + 120 * u), V(x, cy + 120 * u),
+                    C(0, 190, 255, 1 - i * 0.3))
+            end
             if fonts.hud then
                 imgui.PushFont(fonts.hud)
                 local hb = imgui.GetFontSize() / math.max(io.FontGlobalScale, 0.01)
-                imgui.SetWindowFontScale(84 * u / hb / io.FontGlobalScale)
-                dl:AddText(V(X, 40 * u), C(255, 255, 255), "G-FORCE")
+                imgui.SetWindowFontScale(70 * u / hb / io.FontGlobalScale)
+                dl:AddText(V(cx + 44 * u, cy + 160 * u), white, "G-FORCE")
                 imgui.SetWindowFontScale(1)
                 imgui.PopFont()
             else
-                text("G-FORCE", X, 40 * u, 72, C(255, 255, 255))
+                text("G-FORCE", cx + 44 * u, cy + 160 * u, 60, white)
             end
-            dl:AddRectFilled(V(X, 132 * u), V(X + 120 * u, 138 * u), C(255, 122, 26))
-            text(tr("sub"), X, 150 * u, 24, C(160, 172, 198))
+            dl:AddRectFilled(V(cx + 46 * u, cy + 244 * u), V(cx + 130 * u, cy + 250 * u), cyan, 3 * u)
+            fitText(tr("sub"), cx + 46 * u, cy + 268 * u, 22, grey, lw - 70 * u)
+            fitText("v" .. tostring(U and U.BUILD or ""), cx + 46 * u, cy + ch - 46 * u, 18, grey, lw - 70 * u)
 
-            local white, blurple = C(255, 255, 255), C(88, 101, 242)
+            -- cot phai: tai khoan
+            local X, BW = cx + lw + 40 * u, cw - lw - 80 * u
             if race.discordId() and race.dcState ~= "ok" then
-                if button("##go", tr("go"), X, 200 * u, BW, 66 * u, blurple, white) then leaving = 0 end
-                if button("##other", tr("other"), X, 282 * u, BW, 54 * u, C(255, 255, 255, 0.05), white, C(255, 255, 255, 0.25)) then
-                    race.dcLogout(); status = nil
-                end
-                -- the ho so: avatar + ten + ID cua acc dang nho
                 local id = race.discordId()
-                if id then
-                    local name, pic = race.dcUser()
-                    local cy, ch, side = 356 * u, 112 * u, 80 * u
-                    dl:AddRectFilled(V(X, cy), V(X + BW, cy + ch), C(30, 38, 60, 0.85), 10 * u)
-                    local p, q = V(X + 16 * u, cy + 16 * u), V(X + 16 * u + side, cy + 16 * u + side)
-                    if pic then
-                        local ok = pcall(dl.AddImageRounded, dl, pic, p, q, V(0, 0), V(1, 1), C(255, 255, 255), side / 2)
-                        if not ok then dl:AddImage(pic, p, q) end
-                    else
-                        dl:AddRectFilled(p, q, blurple, side / 2)
-                        local ch1 = (name and name:match("%w") or "?"):upper()
-                        scale(40)
-                        local sz = imgui.CalcTextSize(ch1)
-                        dl:AddText(V(p.x + (side - sz.x) / 2, p.y + (side - sz.y) / 2), white, ch1)
-                    end
-                    local tx, room = X + 112 * u, BW - 128 * u
-                    local function fit(str, y, px, color)          -- ten dai thi thu nho
-                        scale(px)
-                        local w = imgui.CalcTextSize(str).x
-                        if w > room then scale(px * room / w) end
-                        dl:AddText(V(tx, y), color, str)
-                    end
-                    fit(tr("as"), cy + 16 * u, 18, C(160, 172, 198))
-                    fit(name or tr("loading"), cy + 40 * u, 28, white)
-                    fit("ID " .. id, cy + 76 * u, 17, C(160, 172, 198))
+                local name, pic = race.dcUser()
+                local side = 132 * u
+                local px, py = X + (BW - side) / 2, cy + 40 * u
+                local p, q = V(px, py), V(px + side, py + side)
+                if pic then
+                    local ok = pcall(dl.AddImageRounded, dl, pic, p, q, V(0, 0), V(1, 1), white, side / 2)
+                    if not ok then dl:AddImage(pic, p, q) end
+                else
+                    dl:AddRectFilled(p, q, blurple, side / 2)
+                    fitText((name and name:match("%w") or "?"):upper(), px, py + 38 * u, 56, white, side, true)
+                end
+                dl:AddRect(V(px - 5 * u, py - 5 * u), V(px + side + 5 * u, py + side + 5 * u), cyan, side / 2 + 5 * u, 15, 3 * u)
+                fitText(tr("as"), X, cy + 190 * u, 19, grey, BW, true)
+                fitText(name or tr("loading"), X, cy + 216 * u, 34, white, BW, true)
+                fitText("ID " .. id, X, cy + 258 * u, 17, grey, BW, true)
+                -- tu dang nhap: dem 3 giay, bam "doi tai khoan" de huy
+                if modal then L.autoAt = nil
+                elseif not leaving then
+                    L.autoAt = L.autoAt or t
+                    local k = clamp((t - L.autoAt) / 3, 0, 1)
+                    if k >= 1 then leaving = 0 end
+                    dl:AddRectFilled(V(X, cy + 296 * u), V(X + BW, cy + 304 * u), C(255, 255, 255, 0.1), 4 * u)
+                    dl:AddRectFilled(V(X, cy + 296 * u), V(X + BW * k, cy + 304 * u), cyan, 4 * u)
+                    fitText(string.format(tr("auto"), math.max(1, math.ceil(3 - k * 3))), X, cy + 312 * u, 18, grey, BW, true)
+                end
+                if button("##go", tr("go"), X, cy + 356 * u, BW, 70 * u, cyan, C(5, 16, 28)) then leaving = 0 end
+                if button("##other", tr("other"), X, cy + 440 * u, BW, 60 * u, clear, white, C(255, 255, 255, 0.22)) then
+                    race.dcLogout(); status, L.autoAt = nil, nil
                 end
             else
-                if button("##login", tr("login"), X, 196 * u, BW, 66 * u, blurple, white) then
+                L.autoAt = nil
+                if button("##login", tr("login"), X, cy + 44 * u, BW, 76 * u, blurple, white) then
                     race.dcLogin(); race.dcState = nil; status = "copied"
                 end
-                text(tr("code"), X, 278 * u, 20, C(160, 172, 198))
+                fitText(tr("code"), X, cy + 150 * u, 20, grey, BW)
                 scale(30)
-                imgui.PushStyleVarVec2(imgui.StyleVar.FramePadding, V(14 * u, 13 * u))
-                imgui.PushStyleVarFloat(imgui.StyleVar.FrameRounding, 10 * u)
-                imgui.PushStyleColor(imgui.Col.FrameBg, imgui.ImVec4(0.1, 0.13, 0.2, a))
+                imgui.PushStyleVarVec2(imgui.StyleVar.FramePadding, V(16 * u, 15 * u))
+                imgui.PushStyleVarFloat(imgui.StyleVar.FrameRounding, 14 * u)
+                imgui.PushStyleColor(imgui.Col.FrameBg, imgui.ImVec4(0.09, 0.12, 0.21, a))
                 imgui.PushStyleColor(imgui.Col.Text, imgui.ImVec4(1, 1, 1, a))
-                imgui.SetCursorScreenPos(V(X, 308 * u))
-                imgui.PushItemWidth(230 * u)
+                imgui.SetCursorScreenPos(V(X, cy + 184 * u))
+                imgui.PushItemWidth(BW - 132 * u)
                 if not modal then imgui.InputText("##gfcode", buf, 16) end
                 imgui.PopItemWidth()
                 imgui.PopStyleColor(2)
                 imgui.PopStyleVar(2)
-                if button("##paste", tr("paste"), X + 240 * u, 308 * u, 100 * u, 56 * u, C(40, 50, 76), white) and getClipboardText then
+                if button("##paste", tr("paste"), X + BW - 120 * u, cy + 184 * u, 120 * u, 60 * u, C(34, 45, 72), white) and getClipboardText then
                     local ok, s = pcall(getClipboardText)
                     if ok and s then imgui.StrCopy(buf, tostring(s):match("^%s*(.-)%s*$"):sub(1, 15)) end
                 end
-                if button("##ok", tr("ok"), X + 350 * u, 308 * u, 120 * u, 56 * u, C(255, 122, 26), C(20, 14, 8))
-                    and race.dcState ~= "busy" then
+                if button("##ok", tr("ok"), X, cy + 260 * u, BW, 68 * u, cyan, C(5, 16, 28)) and race.dcState ~= "busy" then
                     status = nil
                     race.dcCode(require("ffi").string(buf))
                 end
-                if button("##guest", tr("guest"), X, 430 * u, BW, 60 * u, C(255, 255, 255, 0.05), white, C(255, 255, 255, 0.3))
+                if button("##guest", tr("guest"), X, cy + 420 * u, BW, 66 * u, clear, white, C(255, 255, 255, 0.22))
                     and race.dcState ~= "busy" then
                     race.guest = true; leaving = 0
                 end
@@ -2325,17 +2345,17 @@ Intro.login = (function()
             end
             if msg and TX[msg] then
                 local color = (msg == "bad" or msg == "net" or msg == "format") and C(255, 110, 110) or C(130, 220, 170)
-                text(tr(msg), X, 382 * u, 20, color)
+                fitText(tr(msg), X, cy + 360 * u, 20, color, BW, true)
             end
 
-            -- phim doi ngon ngu o goc duoi phai
-            local lw, gap = 132 * u, 10 * u
-            local lx = sw - 4 * lw - 3 * gap - 24 * u
+            -- phim doi ngon ngu duoi the
+            local gw, gap = 132 * u, 10 * u
+            local lx = (sw - 4 * gw - 3 * gap) / 2
             for i = 1, #I18N.langs do
                 local on = i == I18N.cur()
                 local name = I18N.vn and I18N.langs[i] or I18N.strip(I18N.langs[i])
-                if button("##lg" .. i, name, lx + (i - 1) * (lw + gap), sh - 72 * u, lw, 48 * u,
-                    on and C(255, 122, 26) or C(30, 38, 60), on and C(20, 14, 8) or white) then
+                if button("##lg" .. i, name, lx + (i - 1) * (gw + gap), sh - 62 * u, gw, 44 * u,
+                    on and cyan or C(26, 34, 56), on and C(5, 16, 28) or white) then
                     setLang(i)
                 end
             end
@@ -2417,7 +2437,7 @@ Intro.login = (function()
             if dp.win then pcall(imgui.End) end
             if dp.font then pcall(imgui.PopFont) end
             errs = errs + 1
-            if errs == 1 then print("[G-FORCE] loi login: " .. tostring(err)) end
+            if errs == 1 then print("[G-FORCE] loi login: " .. tostring(err)); say("login: " .. tostring(err):sub(-120)) end
             if errs >= 30 then L.open, L.done = false, true end   -- khong de ket man hinh
         end)
     end
@@ -2460,6 +2480,15 @@ local Race = (function()
         ["MỞ TRÌNH TẠO TRACK"] = { "BUKA EDITOR TRACK", "OPEN TRACK EDITOR", "BUKSAN ANG EDITOR" },
         ["BẮT ĐẦU (%d)"] = { "MULAI (%d)", "START (%d)", "SIMULA (%d)" },
         ["HUỶ TÌM  %d s"] = { "BATAL  %d s", "CANCEL  %d s", "KANSELAHIN  %d s" },
+        ["CHƠI ĐƠN"] = { "SOLO", "SOLO", "SOLO" },
+        ["NHIỀU NGƯỜI"] = { "MULTIPLAYER", "MULTIPLAYER", "MULTIPLAYER" },
+        ["TẠO"] = { "BUAT", "CREATE", "GAWA" },
+        ["BXH"] = { "PERINGKAT", "RANKS", "RANGGO" },
+        ["CÀI ĐẶT"] = { "SETELAN", "SETTINGS", "SETTINGS" },
+        ["TẬP DRIFT"] = { "LATIHAN DRIFT", "DRIFT PRACTICE", "ENSAYO DRIFT" },
+        ["ĐUA MỘT MÌNH"] = { "BALAP SOLO", "SOLO RACE", "SOLO KARERA" },
+        ["TRACK DRIFT"] = { "TRACK DRIFT", "DRIFT TRACK", "DRIFT TRACK" },
+        ["TRACK ĐUA"] = { "TRACK BALAP", "RACE TRACK", "RACE TRACK" },
         ["TÌM TRẬN"] = { "CARI LAWAN", "FIND MATCH", "HANAP LABAN" },
         ["CHẠY MỘT MÌNH"] = { "MAIN SENDIRI", "SOLO RUN", "MAG-ISA" },
         ["LOẠI: HIGHWAY RACING"] = { "TIPE: HIGHWAY RACING", "TYPE: HIGHWAY RACING", "URI: HIGHWAY RACING" },
@@ -2488,7 +2517,7 @@ local Race = (function()
         ["Khói + vệt drift"] = { "Asap + jejak drift", "Smoke + drift marks", "Usok + bakas ng drift" },
         ["Movie maker: không lưu được bot, chỉ ghi được %d mẫu"] = { "Movie maker: bot tidak tersimpan, hanya %d sampel", "Movie maker: bot not saved, only %d samples recorded", "Movie maker: hindi na-save ang bot, %d sample lang" },
         ["tắt"] = { "mati", "off", "patay" },
-        ["Chưa có bot. Ngồi vào xe rồi bấm GHI BOT MỚI"] = { "Belum ada bot. Naik mobil lalu tekan REKAM BOT", "No bots yet. Get in a car and tap RECORD BOT", "Wala pang bot. Sumakay at pindutin ang I-RECORD" },
+        ["Chưa có bot. Bấm GHI BOT MỚI"] = { "Belum ada bot. Naik mobil lalu tekan REKAM BOT", "No bots yet. Get in a car and tap RECORD BOT", "Wala pang bot. Sumakay at pindutin ang I-RECORD" },
         ["TẠM DỪNG"] = { "JEDA", "PAUSE", "I-PAUSE" },
         ["PHÁT"] = { "PUTAR", "PLAY", "I-PLAY" },
         ["VỀ ĐẦU"] = { "KE AWAL", "TO START", "SA SIMULA" },
@@ -2804,6 +2833,45 @@ local Race = (function()
         ["Của bạn  -  Drift %d/%d   Đua %d/%d   Highway %d/%d   |   Giờ chơi: %s"] = { "Kamu  -  Drift %d/%d   Balap %d/%d   Highway %d/%d   |   Waktu main: %s", "You  -  Drift %d/%d   Race %d/%d   Highway %d/%d   |   Playtime: %s", "Ikaw  -  Drift %d/%d   Karera %d/%d   Highway %d/%d   |   Oras: %s" },
         ["%d. %s  -  %d thắng  (%s)"] = { "%d. %s  -  %d menang  (%s)", "%d. %s  -  %d wins  (%s)", "%d. %s  -  %d panalo  (%s)" },
     }
+    do
+        local add = {
+            ["MỚI"] = { "BARU", "NEW", "BAGO" },
+            ["TUNE XE"] = { "TUNE MOBIL", "CAR TUNE", "TUNE NG KOTSE" },
+            ["Chỉnh handling xe đang lái"] = { "Atur handling mobilmu", "Adjust your car's handling", "Ayusin ang handling ng kotse" },
+            ["Quay phim tự do"] = { "Kamera bebas", "Free filming", "Malayang pagkuha ng video" },
+            ["CHỈNH FLY CAM"] = { "ATUR FLY CAM", "FLY CAM SETTINGS", "AYUSIN ANG FLY CAM" },
+            ["TRẬN ĐẤU"] = { "PERTANDINGAN", "MATCH", "LABAN" },
+            ["CẬP NHẬT"] = { "PERBARUI", "UPDATE", "I-UPDATE" },
+            ["CẬP NHẬT !"] = { "PERBARUI !", "UPDATE !", "I-UPDATE !" },
+            ["TRACK HIỆN TẠI"] = { "TRACK SEKARANG", "CURRENT TRACK", "KASALUKUYANG TRACK" },
+            ["%d điểm, %d clipping"] = { "%d titik, %d clipping", "%d points, %d clipping", "%d punto, %d clipping" },
+            ["TRỢ GIÚP"] = { "BANTUAN", "HELP", "TULONG" },
+            ["NGÔN NGỮ"] = { "BAHASA", "LANGUAGE", "WIKA" },
+        }
+        for k, v in pairs({
+            ["Chạm vùng cấm: bị trừ điểm"] = { "Kena zona terlarang: poin dikurangi", "Forbidden zone: points deducted", "Bawal na zona: bawas puntos" },
+            ["VÙNG CẤM"] = { "ZONA TERLARANG", "NO-GO ZONE", "BAWAL NA ZONA" },
+            ["CHỌN GẦN NHẤT"] = { "PILIH TERDEKAT", "SELECT NEAREST", "PINAKAMALAPIT" },
+            ["CHỌN KẾ"] = { "PILIH BERIKUT", "SELECT NEXT", "SUSUNOD" },
+            ["DÀI -"] = { "PANJANG -", "LENGTH -", "HABA -" }, ["DÀI +"] = { "PANJANG +", "LENGTH +", "HABA +" },
+            ["RỘNG -"] = { "LEBAR -", "WIDTH -", "LAPAD -" }, ["RỘNG +"] = { "LEBAR +", "WIDTH +", "LAPAD +" },
+            ["XOAY TRÁI"] = { "PUTAR KIRI", "ROTATE LEFT", "IKOT KALIWA" },
+            ["XOAY PHẢI"] = { "PUTAR KANAN", "ROTATE RIGHT", "IKOT KANAN" },
+            ["DỜI TỚI XE"] = { "PINDAH KE MOBIL", "MOVE TO CAR", "ILIPAT SA KOTSE" },
+            ["XOÁ ZONE"] = { "HAPUS ZONA", "DELETE ZONE", "BURAHIN ANG ZONA" },
+            ["CHỌN MAP CUSTOM"] = { "PILIH MAP CUSTOM", "PICK CUSTOM MAP", "PUMILI NG CUSTOM MAP" },
+            ["VẼ ZONE: TỰ ĐỘNG"] = { "GAMBAR ZONA: OTOMATIS", "ZONE DRAW: AUTO", "GUHIT NG ZONA: AUTO" },
+            ["VẼ ZONE: KIỂU ĐÈN XE"] = { "GAMBAR ZONA: SOROT LAMPU", "ZONE DRAW: HEADLIGHT", "GUHIT NG ZONA: HEADLIGHT" },
+            ["VẼ ZONE: LỚP PHỦ"] = { "GAMBAR ZONA: OVERLAY", "ZONE DRAW: OVERLAY", "GUHIT NG ZONA: OVERLAY" },
+            ["HIỂN THỊ"] = { "TAMPILAN", "DISPLAY", "DISPLAY" },
+            ["LÁI XE"] = { "KEMUDI", "DRIVING", "PAGMAMANEHO" },
+            ["KHÁC"] = { "LAINNYA", "OTHER", "IBA PA" },
+            ["NHẠC MENU"] = { "MUSIK MENU", "MENU MUSIC", "MUSIC NG MENU" },
+            ["NHẠC INTRO"] = { "MUSIK INTRO", "INTRO MUSIC", "MUSIC NG INTRO" },
+            ["ÂM THANH PHỐ / AFK"] = { "SUARA JALANAN / AFK", "STREET / AFK SOUND", "TUNOG NG KALYE / AFK" },
+        }) do add[k] = v end
+        for k, v in pairs(add) do TR[k] = TR[k] or v end
+    end
     local function L(s)
         local e, n = TR[s], I18N.cur()
         if not e or n == 3 then return s end
@@ -2912,6 +2980,23 @@ local Race = (function()
         end
         return bi, track.pts[bi].a or 0
     end
+    function M.trackMap(name)
+        local f = io.open(trk(name), "r")
+        if not f then return nil end
+        local s = f:read("*a") or ""
+        f:close()
+        return ("\n" .. s):match("\nM ([^\r\n]+)")
+    end
+    function M.customMap()
+        if not M.mapSel then return nil end
+        local _, _, cur = M.mapSel.state()
+        return cur and not cur.city and cur.id or nil
+    end
+    function M.resetGround()       -- map vua nap: do lai mat duong
+        for _, p in ipairs(track.pts) do p.path, p.dense, p.gz = nil, nil, nil end
+        for _, z in ipairs(track.zones or {}) do z.mesh = nil end
+        MT.shapes = nil
+    end
     function M.info() return track.name, #track.pts, #track.clips, partner end
     function M.isRaceTrack() return track.type == "race" end
 
@@ -2925,6 +3010,8 @@ local Race = (function()
         local f = io.open(trk(track.name), "w")
         if not f then note(L("Không ghi được file. Hãy tạo thư mục gforce_tracks")); return end
         if track.type == "race" then f:write(track.hw and "T race highway\n" or "T race\n") end
+        track.map = M.customMap() or track.map
+        if track.map then f:write("M " .. track.map .. "\n") end
         for _, p in ipairs(track.pts) do
             local bend = (p.a and p.a ~= 0) and string.format(" %.0f", p.a) or ""
             f:write(string.format("P %.2f %.2f %.2f%s\n", p.x, p.y, p.z, bend))
@@ -2934,6 +3021,9 @@ local Race = (function()
             if q then f:write(string.format("S %s %.2f %.2f %.2f %.1f\n", role, q.x, q.y, q.z, q.h)) end
         end
         for _, p in ipairs(track.clips) do f:write(string.format("C %.2f %.2f %.2f\n", p.x, p.y, p.z)) end
+        for _, z in ipairs(track.zones or {}) do
+            f:write(string.format("Z %s %.2f %.2f %.2f %.1f %.1f %.1f\n", z.k, z.x, z.y, z.z, z.h, z.l, z.w))
+        end
         f:close()
         track.dirty, MT.shapes = nil, nil
         note(L("Đã lưu track ") .. track.name)
@@ -2941,8 +3031,14 @@ local Race = (function()
     local function load(name)
         local f = io.open(trk(name), "r")
         if not f then note(L("Không thấy track ") .. name); return end
-        local t = { name = name, pts = {}, clips = {}, sp = {} }
+        local t = { name = name, pts = {}, clips = {}, sp = {}, zones = {} }
         for line in f:lines() do
+            t.map = line:match("^M ([^\r\n]+)") or t.map
+            local zk, a, b, c, d, e, g = line:match("^Z%s+(%a+)%s+(%S+)%s+(%S+)%s+(%S+)%s+(%S+)%s+(%S+)%s+(%S+)")
+            a, b, c, d, e, g = tonumber(a), tonumber(b), tonumber(c), tonumber(d), tonumber(e), tonumber(g)
+            if (zk == "cpz" or zk == "ban" or zk == "line") and a and b and c and d and e and g then
+                t.zones[#t.zones + 1] = { k = zk, x = a, y = b, z = c, h = d, l = clamp(e, 1, 100), w = clamp(g, 0.2, 40) }
+            end
             if line:match("^T%s+race") then t.type = "race"; t.hw = line:match("highway") ~= nil or nil end
             local role, sx, sy, sz, sh = line:match("^S%s+(%a+)%s+([%-%d%.]+)%s+([%-%d%.]+)%s+([%-%d%.]+)%s+([%-%d%.]+)")
             if role == "lead" or role == "chase" or role == "start" then
@@ -3039,6 +3135,20 @@ local Race = (function()
     local function removeCp()
         if cp and deleteCheckpoint then pcall(deleteCheckpoint, cp) end
         cp, cpIndex = nil, nil
+    end
+    -- chi an checkpoint khi xe da chay QUA vach ngang cua diem (khong an tu xa theo ban kinh)
+    function MT.passed(i, x, y, reach, loop)
+        local pts = track.pts
+        local p = pts[i]
+        if not p or dist(x, y, p.x, p.y) > reach then return false end
+        local a, b
+        if i > 1 then local path = curve(i); a, b = path[#path - 1], path[#path]
+        elseif loop then a, b = pts[#pts], p
+        else local path = curve(2); a, b = path[1], path[2] end
+        local dx, dy = b.x - a.x, b.y - a.y
+        local len = math.sqrt(dx * dx + dy * dy)
+        if len < 0.01 then return dist(x, y, p.x, p.y) <= 4 end
+        return ((x - p.x) * dx + (y - p.y) * dy) / len >= -1.0
     end
     local function showCp(i)
         if cpIndex == i then return end
@@ -3162,8 +3272,15 @@ local Race = (function()
         local t = math.max(r.t, 0.1)
         local missed = 0
         for i = 1, #track.clips do if not r.hits[i] then missed = missed + 1 end end
+        local clipTotal, banned = #track.clips, 0
+        for i, z in ipairs(track.zones or {}) do
+            if z.k == "cpz" then
+                clipTotal = clipTotal + 1
+                if not (r.zhit and r.zhit[i]) then missed = missed + 1 end
+            elseif r.zban and r.zban[i] then banned = banned + 1 end
+        end
         local cpRate = clamp(r.cpHit / math.max(#track.pts - 1, 1), 0, 1)
-        local clipRate = #track.clips > 0 and (#track.clips - missed) / #track.clips or nil
+        local clipRate = clipTotal > 0 and (clipTotal - missed) / clipTotal or nil
         local real = MT.s and not MT.s.practice
         -- bao ly do cham diem: hien trong chat va ghi vao moonloader.log
         local why = string.format("[%s] xoay=%s goc=%.0f drift=%.1f/%.1fs cp=%d/%d phanh=%d leaddrift=%.1fs phat_som=%.1f",
@@ -3183,7 +3300,7 @@ local Race = (function()
             -- tandem 50%, goc 30%, checkpoint 10%, clipping 10%
             local rank = 10 * (0.5 * r.close / n + 0.2 * r.match / n + 0.1 * r.over / n
                 + 0.1 * cpRate + 0.1 * (clipRate or cpRate))
-            local pen = ((r.cut and not r.leadFoul) and 3 or 0) + (r.resets or 0)
+            local pen = ((r.cut and not r.leadFoul) and 3 or 0) + (r.resets or 0) + banned
             if r.leadStart and (not r.myStart or r.myStart - r.leadStart > 0.5) then pen = pen + 1 end
             rank = spin and 0 or clamp(rank - pen, 0, 10)
             -- lead pha hoac drift duoi 30%: nguoi duoi it nhat 7 diem
@@ -3196,7 +3313,7 @@ local Race = (function()
                 angle = clamp(r.angSum / r.driftT / cfg.race_angle * 10, 0, 10) * clamp(r.driftT / t / 0.6, 0, 1)
             end
             local swing = math.min(r.swings, 3)
-            local pen = r.slow * 3 + (r.resets or 0) * 5
+            local pen = r.slow * 3 + (r.resets or 0) * 5 + banned * 10
             -- goc 60, checkpoint 20, clipping 20 (khong co clipping: goc 80)
             local base = angle * (clipRate and 6 or 8) + cpRate * 20 + (clipRate or 0) * 20
             local score = spin and 0 or clamp(base + swing - pen, 0, 103)
@@ -3250,7 +3367,7 @@ local Race = (function()
         if me.kmh > 10 then r.moved = true end
         local reach = math.max(cfg.race_width * 1.5, 6) -- vung an checkpoint
         if r.armed then
-            if dist(me.x, me.y, p.x, p.y) <= reach then r.armed = false; r.next = 2 end
+            if MT.passed(1, me.x, me.y, reach) then r.armed = false; r.next = 2 end
             return
         end
         if r.t == 0 and me.kmh < 10 and r.mode ~= "chase" then return end     -- dung cho o vach thi chua tinh gio
@@ -3274,6 +3391,7 @@ local Race = (function()
         for i, c in ipairs(track.clips) do
             if dist(me.x, me.y, c.x, c.y) <= CLIP_R then r.hits[i] = true end
         end
+        MT.zoneStep(r, me, ang)
 
         -- chong lead choi ban: duoi 30 km/h qua 2 giay giua track (sau khi da chay tren 50)
         local real = MT.s and not MT.s.practice
@@ -3329,7 +3447,7 @@ local Race = (function()
         -- checkpoint: lo truot 1-2 cai thi chi mat diem, van chay tiep
         for j = r.next, math.min(#pts, r.next + 2) do
             local g = pts[j]
-            if dist(me.x, me.y, g.x, g.y) <= reach and (j == r.next
+            if MT.passed(j, me.x, me.y, reach) and (j == r.next
                 or (dist(g.x, g.y, pts[r.next].x, pts[r.next].y) > reach * 2
                     and dist(g.x, g.y, pts[1].x, pts[1].y) > reach * 2)) then
                 r.cpHit = r.cpHit + 1
@@ -4232,18 +4350,8 @@ local Race = (function()
         -- tien do cua 1 nguoi theo vi tri (tinh tren may minh, khong ton tin nhan)
         local function advance(r, m, x, y)
             m.x, m.y = x, y
-            if r.laps <= 1 then
-                local reach, cur = math.max(cfg.race_width, 6), track.pts[m.next]
-                for j = m.next + 1, math.min(#track.pts - 1, m.next + 2) do
-                    local q = track.pts[j]
-                    if cur and dist(x, y, q.x, q.y) <= reach and dist(q.x, q.y, cur.x, cur.y) > reach * 2 then
-                        m.next = j
-                        break
-                    end
-                end
-            end
             local g = track.pts[m.next]
-            if not g or dist(x, y, g.x, g.y) > math.max(cfg.race_width, 6) then return false end
+            if not g or not MT.passed(m.next, x, y, math.max(cfg.race_width, 6), r.laps > 1) then return false end
             local n = #track.pts
             if r.laps > 1 then
                 if m.next == 1 then
@@ -4453,6 +4561,7 @@ local Race = (function()
                     r.phase, r.doneUntil = "done", now + 15
                     MT.raceResult(r, me())
                     removeCp()
+                    if r.solo then MT.sr = nil end   -- ket qua da nam trong MT.rs: tra menu ngay
                 end
             elseif r.phase == "done" and now > r.doneUntil then
                 if r.solo then MT.sr = nil
@@ -4724,7 +4833,32 @@ local Race = (function()
             s.stop = clockNow() + 0.25
         end
         -- tu do vi tri goc quay banh tren xe DANG LAI: 4 so float lien tiep cung tang deu theo toc do
+        local saved = {}
+        local function offsets()
+            local path_ = mdir() .. "wheeloff.txt"
+            if not saved.loaded then
+                saved.loaded = true
+                local f = io.open(path_, "r")
+                if f then
+                    local so, ro, sg, ra = (f:read("*l") or ""):match("^(%d+) (%d+) (%-?%d+) ([%d%.]+)")
+                    f:close()
+                    if so then
+                        if not steer.off and tonumber(so) > 0 then steer.off = tonumber(so); steer.msg = string.format("0x%X (da luu)", steer.off) end
+                        if not rot.off and tonumber(ro) > 0 then rot.off, rot.sign, rot.radius = tonumber(ro), tonumber(sg), tonumber(ra) end
+                    end
+                    saved.key = (steer.off or 0) .. ":" .. (rot.off or 0)
+                end
+            end
+            local key = (steer.off or 0) .. ":" .. (rot.off or 0)
+            if key ~= "0:0" and key ~= saved.key then
+                saved.key = key
+                makeDir()
+                local f = io.open(path_, "w")
+                if f then f:write(string.format("%d %d %d %.4f\n", steer.off or 0, rot.off or 0, rot.sign, rot.radius)); f:close() end
+            end
+        end
         function MT.wheelScan(car)
+            offsets()
             steerScan(car)
             if rot.off and not rot.known then return end
             local p = carPtr(car)
@@ -4939,12 +5073,160 @@ local Race = (function()
         MT.ed = ed
 
         local function file(slot) return mdir() .. "botproj_" .. slot .. ".txt" end
+
+        -- ---------- DIEN VIEN: di bo, len / xuong xe, ban sung ----------
+        local A = { ENTER = 1.6, LEAVE = 1.2 }
+        A.anims = { [0] = "IDLE_STANCE", "WALK_player", "run_player", "sprint_civi", "JUMP_glide", "WEAPON_crouch", "GunCrouchFwd" }
+        function A.call(name, ...)
+            local fn = _G[name]
+            if not fn then return nil end
+            local ok, a, b, c = pcall(fn, ...)
+            if ok then return a, b, c end
+        end
+        -- goi moi frame luc ghi: phat sung chi bat trong 1 frame nen phai giu lai toi mau ke tiep
+        function A.watch()
+            if A.call("isCharShooting", PLAYER_PED) then A.shot = true end
+        end
+        function A.sample(t, last)
+            local x, y, z = getCharCoordinates(PLAYER_PED)
+            local p = { f = true, c = t, x = x, y = y, z = z, h = getCharHeading(PLAYER_PED), a = 0,
+                        w = A.call("getCurrentCharWeapon", PLAYER_PED) or 0, s = A.shot and 1 or 0 }
+            A.shot = nil
+            local dt = last and t - last.c or 0
+            local v, vz = 0, 0
+            if dt > 0 and last.f then
+                v = math.sqrt((x - last.x) ^ 2 + (y - last.y) ^ 2) / dt
+                vz = (z - last.z) / dt
+                v = (last.v or v) * 0.6 + v * 0.4            -- lam muot de hoat anh khong giat
+            end
+            p.v = v
+            if A.call("isCharDucking", PLAYER_PED) then p.a = v > 0.4 and 6 or 5
+            elseif vz > 2 then p.a = 4
+            elseif v > 5.8 then p.a = 3
+            elseif v > 2.6 then p.a = 2
+            elseif v > 0.3 then p.a = 1 end
+            if p.s == 1 then                                  -- diem ngam theo camera
+                local cx, cy, cz = A.call("getActiveCameraCoordinates")
+                local tx, ty, tz = A.call("getActiveCameraPointAt")
+                if cx and tx then
+                    local dx, dy, dz = tx - cx, ty - cy, tz - cz
+                    local len = math.sqrt(dx * dx + dy * dy + dz * dz)
+                    if len > 0.001 then p.tx, p.ty, p.tz = cx + dx / len * 40, cy + dy / len * 40, cz + dz / len * 40 end
+                end
+            end
+            return p
+        end
+        function A.drop(b)
+            if b.ped and doesCharExist(b.ped) then pcall(deleteChar, b.ped) end
+            b.ped, b.anim, b.weapon, b.seat, b.busy, b.shotAt = nil, nil, nil, nil, nil, nil
+        end
+        function A.put(ped, x, y, z)
+            local set = _G.setCharCoordinatesDontResetAnim or setCharCoordinates
+            set(ped, x, y, z)
+            local _, _, got = getCharCoordinates(ped)
+            if math.abs(got - z) > 0.01 then set(ped, x, y, z - (got - z)) end
+        end
+        function A.ensure(b, p)
+            if b.ped and doesCharExist(b.ped) then return b.ped end
+            local ok, ped = pcall(createChar, 4, getCharModel(PLAYER_PED), p.x, p.y, p.z)
+            if not ok or not ped then MT.botError(ped); return nil end
+            b.ped, b.anim, b.weapon, b.seat = ped, nil, nil, nil
+            A.call("setCharProofs", ped, true, true, true, true, true)
+            return ped
+        end
+        -- mau xe gan nhat truoc thoi diem i (hoac mau xe dau tien neu chua len xe lan nao)
+        function A.carAt(rec, i)
+            for k = i, 1, -1 do if not rec[k].f then return rec[k] end end
+            for k = i + 1, #rec do if not rec[k].f then return rec[k] end end
+        end
+        function A.index(rec, t)
+            local lo, hi = 1, #rec
+            while hi - lo > 1 do
+                local mid = math.floor((lo + hi) / 2)
+                if rec[mid].c <= t then lo = mid else hi = mid end
+            end
+            return rec[hi].c <= t and hi or lo
+        end
+        -- lan len xe ke tiep trong A.ENTER giay
+        function A.nextCar(rec, i, t)
+            for k = i + 1, #rec do
+                if rec[k].c - t > A.ENTER then return nil end
+                if not rec[k].f then return rec[k] end
+            end
+        end
+        -- nguoi dang ngoi trong xe
+        function A.sit(b)
+            local ped = b.ped
+            if ped and doesCharExist(ped) and isCharInAnyCar(ped) then b.seat, b.busy = "car", nil; return end
+            if ped and doesCharExist(ped) and _G.warpCharIntoCar then
+                A.call("warpCharIntoCar", ped, b.car)
+            else
+                A.drop(b)
+                local ok, made = pcall(createCharInsideCar, b.car, 4, getCharModel(PLAYER_PED))
+                b.ped = ok and made or nil
+            end
+            b.seat, b.anim, b.busy = "car", nil, nil
+        end
+        function A.foot(b, p, i, playing, t)
+            local ped = A.ensure(b, p)
+            if not ped then return end
+            local now = clockNow()
+            local inCar = isCharInAnyCar(ped)
+            local nextc = playing and b.car and A.nextCar(b.rec, i, t)
+            if nextc then                                     -- sap len xe: mo cua vao nhu that
+                if b.seat ~= "enter" then
+                    b.seat, b.anim = "enter", nil
+                    A.call("taskEnterCarAsDriver", ped, b.car, math.floor(A.ENTER * 1000 / (MT.ed.speed or 1)))
+                end
+                return
+            end
+            if inCar then                                     -- vua xuong xe
+                if playing and b.seat == "car" and _G.taskLeaveCar then
+                    b.seat, b.busy = "leave", now + A.LEAVE / (MT.ed.speed or 1)
+                    A.call("taskLeaveCar", ped, b.car)
+                    return
+                end
+                if playing and b.busy and now < b.busy then return end
+                A.drop(b)                                     -- tua timeline: tao lai nguoi ben ngoai
+                ped = A.ensure(b, p)
+                if not ped then return end
+            end
+            if playing and b.busy and now < b.busy then return end
+            b.seat, b.busy = "foot", nil
+            if p.w ~= b.weapon then
+                b.weapon = p.w
+                if p.w > 0 then
+                    local model = A.call("getWeapontypeModel", p.w)
+                    if model and model > 0 and not hasModelLoaded(model) then
+                        requestModel(model); b.weapon = nil
+                    else
+                        A.call("giveWeaponToChar", ped, p.w, 500)
+                        A.call("setCurrentCharWeapon", ped, p.w)
+                    end
+                else A.call("setCurrentCharWeapon", ped, 0) end
+            end
+            A.put(ped, p.x, p.y, p.z)
+            setCharHeading(ped, p.h)
+            if playing and p.s == 1 and p.tx then
+                if not b.shotAt or now - b.shotAt > 0.25 then
+                    b.shotAt, b.anim = now, nil
+                    A.call("taskShootAtCoord", ped, p.tx, p.ty, p.tz, 300)
+                end
+                return
+            end
+            if b.shotAt and now - b.shotAt < 0.35 then return end
+            local name = playing and A.anims[p.a] or "IDLE_STANCE"
+            if b.anim ~= name then
+                b.anim = name
+                A.call("taskPlayAnim", ped, name, "ped", 4.0, true, false, false, false, -1)
+            end
+        end
         local function measure(rec)              -- quang duong cong don (am = lui), de banh quay dung khi tua
             local d, spin = 0, 0
             for i, p in ipairs(rec) do
                 local a = rec[i - 1]
                 p.sl = false
-                if a then
+                if a and not a.f and not p.f then
                     local h = math.rad(p.h)
                     local step = -(p.x - a.x) * math.sin(h) + (p.y - a.y) * math.cos(h)
                     if math.abs(step) < 20 then d = d + step end
@@ -4973,10 +5255,17 @@ local Race = (function()
             for _, b in ipairs(P.bots) do
                 if #b.rec > 1 then
                     f:write(string.format("B %d %.3f %d\n", b.model, b.start, b.on and 1 or 0))
+                    local model = b.model
                     for _, p in ipairs(b.rec) do
+                        if p.f then
+                            f:write(string.format("F %.3f %.3f %.3f %.3f %.2f %d %d %d %s\n", p.c, p.x, p.y, p.z, p.h, p.a, p.w, p.s,
+                                p.tx and string.format("%.2f %.2f %.2f", p.tx, p.ty, p.tz) or "n n n"))
+                        else
+                        if p.model and p.model ~= model then model = p.model; f:write(string.format("V %d\n", model)) end
                         local q = p.q and string.format("%.5f %.5f %.5f %.5f", p.q[1], p.q[2], p.q[3], p.q[4]) or "n n n n"
                         f:write(string.format("S %.3f %.3f %.3f %.3f %.2f %s %s\n", p.c, p.x, p.y, p.z, p.h, q,
                             p.st and string.format("%.4f", p.st) or "n"))
+                        end
                     end
                 end
             end
@@ -4986,7 +5275,7 @@ local Race = (function()
             local f = io.open(file(slot), "r")
             if not f then return nil end
             local p = { slot = slot, name = "Project " .. slot, bots = {} }
-            local b
+            local b, model_
             for line in f:lines() do
                 local tag, rest = line:match("^(%a) (.*)")
                 if tag == "N" then p.name = rest
@@ -4994,14 +5283,23 @@ local Race = (function()
                     local model, start, on = rest:match("(%d+) ([%d%.]+) (%d)")
                     if model then
                         b = { model = tonumber(model), start = tonumber(start), on = on == "1", rec = {} }
+                        model_ = b.model
                         p.bots[#p.bots + 1] = b
+                    end
+                elseif tag == "V" and b then model_ = tonumber(rest) or model_
+                elseif tag == "F" and b then
+                    local v, n = {}, 0
+                    for w in rest:gmatch("%S+") do n = n + 1; v[n] = tonumber(w) end
+                    if v[8] then
+                        b.rec[#b.rec + 1] = { f = true, c = v[1], x = v[2], y = v[3], z = v[4], h = v[5],
+                                              a = v[6], w = v[7], s = v[8], tx = v[9], ty = v[10], tz = v[11] }
                     end
                 elseif tag == "S" and b then
                     local v, n = {}, 0
                     for w in rest:gmatch("%S+") do n = n + 1; v[n] = tonumber(w) end
                     if v[5] then
                         b.rec[#b.rec + 1] = { c = v[1], x = v[2], y = v[3], z = v[4], h = v[5],
-                                              q = v[9] and { v[6], v[7], v[8], v[9] } or nil, st = v[10] }
+                                              q = v[9] and { v[6], v[7], v[8], v[9] } or nil, st = v[10], model = model_ }
                     end
                 end
             end
@@ -5021,11 +5319,8 @@ local Race = (function()
 
         local function drop(b)
             local car = b.car
-            b.car, b.wait, b.live = nil, nil, nil
-            if b.ped then
-                if doesCharExist(b.ped) then pcall(deleteChar, b.ped) end
-                b.ped = nil
-            end
+            b.car, b.wait, b.live, b.cmodel = nil, nil, nil, nil
+            A.drop(b)
             if car then
                 anims[car] = nil
                 if doesVehicleExist(car) then pcall(deleteCar, car) end
@@ -5075,9 +5370,9 @@ local Race = (function()
         local function record()
             if ed.rec then stopRecord(); return end
             local car = myCar()
-            if not car then note(L("Bạn phải ngồi trong xe")); return end
             if #P.bots >= MAXBOTS then note(L("Tối đa 8 bot mỗi project")); return end
-            local b = { model = getCarModel(car), start = ed.t, on = true, rec = {} }
+            local b = { model = car and getCarModel(car) or 0, start = ed.t, on = true, rec = {} }
+            A.shot = nil
             P.bots[#P.bots + 1] = b
             ed.rec, ed.sel, ed.playing, ed.err = b, #P.bots, true, nil
             if M.camOn then M.botCam = false end
@@ -5086,7 +5381,7 @@ local Race = (function()
             if ed.rec then return end
             if not ed.playing then
                 local d = duration()
-                if d <= 0 then note(L("Chưa có bot. Ngồi vào xe rồi bấm GHI BOT MỚI")); return end
+                if d <= 0 then note(L("Chưa có bot. Bấm GHI BOT MỚI")); return end
                 if ed.t >= d - 0.01 then ed.t = 0 end
             end
             ed.playing = not ed.playing
@@ -5241,34 +5536,69 @@ local Race = (function()
             local a, b = rec[lo], rec[hi]
             local k = clamp((t - a.c) / MT.big(b.c - a.c, 0.001), 0, 1)
             local function mix(u, v) return u + (v - u) * k end
+            if a.f or b.f then
+                local o = (k >= 1 or (b.c <= t)) and b or a
+                if a.f and b.f then
+                    return { f = true, x = mix(a.x, b.x), y = mix(a.y, b.y), z = mix(a.z, b.z), h = lerpAngle(a.h, b.h, k),
+                             a = o.a, w = o.w, s = (a.s == 1 or b.s == 1) and 1 or 0, tx = a.tx or b.tx, ty = a.ty or b.ty, tz = a.tz or b.tz }
+                end
+                return { f = o.f, x = o.x, y = o.y, z = o.z, h = o.h, a = o.a, w = o.w, s = o.s, tx = o.tx, ty = o.ty, tz = o.tz,
+                         q = o.q, st = o.st, dist = o.dist, spin = o.spin, nofx = cfg.bot_fx }
+            end
             return { x = mix(a.x, b.x), y = mix(a.y, b.y), z = mix(a.z, b.z), h = lerpAngle(a.h, b.h, k),
                      q = k < 0.5 and a.q or b.q, st = a.st and b.st and mix(a.st, b.st), dist = mix(a.dist, b.dist),
                      spin = mix(a.spin or 0, b.spin or 0), nofx = cfg.bot_fx }
         end
         local function place(b)
-            if not b.car or not doesVehicleExist(b.car) then
-                b.car = nil
-                if b.failed then return end
-                if not hasModelLoaded(b.model) then
-                    requestModel(b.model)
+            local t = ed.t - b.start
+            local i = A.index(b.rec, t)
+            local cs = A.carAt(b.rec, i)
+            local foot = b.rec[i].f
+            if b.car and not doesVehicleExist(b.car) then b.car, b.live = nil, nil end
+            local model = cs and (cs.model or b.model)
+            if b.car and b.cmodel ~= model then      -- doi sang xe khac trong cung mot canh
+                anims[b.car] = nil
+                A.drop(b)
+                pcall(deleteCar, b.car)
+                b.car, b.live = nil, nil
+            end
+            if cs and not b.car and not b.failed then
+                if not hasModelLoaded(model) then
+                    requestModel(model)
                     b.wait = b.wait or clockNow() + 8
                     if clockNow() > b.wait then b.failed = true; note(L("Không tạo được xe bot")) end
-                    return
+                    if not foot then return end
+                else
+                    local ok, car = pcall(createCar, model, cs.x, cs.y, cs.z)
+                    if not ok or not car or not doesVehicleExist(car) then b.failed = true; note(L("Không tạo được xe bot")); return end
+                    b.car, b.wait, b.cmodel = car, nil, model
+                    markModelAsNoLongerNeeded(model)
+                    if setCarCollision then pcall(setCarCollision, car, false) end
+                    if lockCarDoors then pcall(lockCarDoors, car, 1) end
+                    pcall(freezeCarPosition, car, true)
+                    putCar(car, cs.x, cs.y, cs.z)
+                    setCarHeading(car, cs.h)
+                    if cs.q and setVehicleQuaternion then pcall(setVehicleQuaternion, car, cs.q[1], cs.q[2], cs.q[3], cs.q[4]) end
                 end
-                local p = b.rec[1]
-                local ok, car = pcall(createCar, b.model, p.x, p.y, p.z)
-                if not ok or not car or not doesVehicleExist(car) then b.failed = true; note(L("Không tạo được xe bot")); return end
-                b.car, b.wait = car, nil
-                markModelAsNoLongerNeeded(b.model)
-                if setCarCollision then pcall(setCarCollision, car, false) end
-                if lockCarDoors then pcall(lockCarDoors, car, 4) end
-                pcall(freezeCarPosition, car, true)
-                if b.ped and doesCharExist(b.ped) then pcall(deleteChar, b.ped) end
-                -- tai xe ngoi trong xe bot (dung skin cua ban, da nap san)
-                local made, ped = pcall(createCharInsideCar, car, 4, getCharModel(PLAYER_PED))
-                b.ped = made and ped or nil
-                if not made then MT.botError(ped) end
             end
+            if foot then
+                local last = b.rec[#b.rec]
+                if b.car then                          -- xe dau yen cho nguoi len / xuong
+                    if b.live then
+                        b.live = false
+                        pcall(freezeCarPosition, b.car, true)
+                        if setCarCollision then pcall(setCarCollision, b.car, false) end
+                    end
+                    putCar(b.car, cs.x, cs.y, cs.z)
+                    setCarHeading(b.car, cs.h)
+                    if cs.q and setVehicleQuaternion then pcall(setVehicleQuaternion, b.car, cs.q[1], cs.q[2], cs.q[3], cs.q[4]) end
+                end
+                local ok, err = pcall(A.foot, b, poseAt(b.rec, t), i, ed.playing and t >= 0 and t < last.c, t)
+                if not ok then MT.botError(err) end
+                return
+            end
+            if not b.car then return end
+            A.sit(b)
             local t = ed.t - b.start
             local p = poseAt(b.rec, t)                   -- truoc gio bat dau: dung cho o vach xuat phat
             local last = b.rec[#b.rec]
@@ -5285,6 +5615,8 @@ local Race = (function()
                 end
                 local t0, t1 = math.max(t - 0.1, 0), math.min(t + 0.1, last.c)
                 local a, c = poseAt(b.rec, t0), poseAt(b.rec, t1)
+                if a.f then a = p end                    -- khong tinh van toc xe tu mau di bo
+                if c.f then c = p end
                 local k = ed.speed / MT.big(t1 - t0, 0.001)
                 local vx, vy = (c.x - a.x) * k, (c.y - a.y) * k
                 if MT.physDrive(b.car, p, vx, vy, math.rad(normAngle(c.h - a.h)) * k) then return end
@@ -5332,21 +5664,27 @@ local Race = (function()
             end
             local b = ed.rec
             if b then
-                if not mine or getCarModel(mine) ~= b.model then stopRecord()
-                else
-                    local c = ed.t - b.start
-                    local last = b.rec[#b.rec]
-                    if not last or c - last.c >= 0.03 then
-                        local ok, smp = pcall(MT.sample, mine, c)
+                A.watch()
+                local c = ed.t - b.start
+                local last = b.rec[#b.rec]
+                if not last or c - last.c >= 0.03 then
+                    local ok, smp
+                    if mine then
+                        ok, smp = pcall(MT.sample, mine, c)
                         if not ok then                  -- van ghi vi tri + huong neu doc goc lai / goc xoay bi loi
                             MT.botError(smp)
                             local x, y, z = getCarCoordinates(mine)
-                            smp = { c = c, x = x, y = y, z = z, h = getCarHeading(mine) }
+                            ok, smp = true, { c = c, x = x, y = y, z = z, h = getCarHeading(mine) }
                         end
-                        b.rec[#b.rec + 1] = smp
+                        smp.model = getCarModel(mine)
+                        if b.model == 0 then b.model = smp.model end
+                        A.shot = nil
+                    else
+                        ok, smp = pcall(A.sample, c, last)
                     end
-                    ed.t = ed.t + dt
+                    if ok then b.rec[#b.rec + 1] = smp else MT.botError(smp) end
                 end
+                ed.t = ed.t + dt
             elseif ed.playing then
                 ed.t = ed.t + dt * ed.speed
                 local d = duration()
@@ -5484,7 +5822,7 @@ local Race = (function()
                     if d ~= 0 then b.start, ed.dirty = MT.big(0, b.start + d), true end
                 end
             end
-            if #P.bots == 0 then imgui.TextWrapped(T(L("Chưa có bot. Ngồi vào xe rồi bấm GHI BOT MỚI"))) end
+            if #P.bots == 0 then imgui.TextWrapped(T(L("Chưa có bot. Bấm GHI BOT MỚI"))) end
             local px = x0 + ed.t * pps
             local bottom = top.y + MT.big(#P.bots, 1) * (lh + 4)
             cdl:AddLine(V(px, top.y), V(px, bottom), col32(1, 0.3, 0.3, 1), 3)
@@ -5886,6 +6224,15 @@ local Race = (function()
         if not u then return nil, nil end
         return u.name, texture(u.png)
     end
+    -- anh trang tri: "ten" trong gforce_ui, hoac duong dan day du (driftcam_skins/menu_bg)
+    function M.art(key)
+        if not key:find("/", 1, true) then key = "gforce_ui/" .. key end
+        local base = Asset.root(key:match("^[^/]+")) .. key
+        for _, ext in ipairs(key:match("line$") and { ".jpg", ".png" } or { ".png", ".jpg" }) do
+            local t = texture(base .. ext)
+            if t then return t end
+        end
+    end
     function M.vsVisible()
         local m, r, now = MT.s, MT.sr, clockNow()
         return (m ~= nil and (m.showUntil or 0) > now)
@@ -6150,8 +6497,8 @@ local Race = (function()
         local io_ = imgui.GetIO()
         local sw, sh = io_.DisplaySize.x, io_.DisplaySize.y
         local V, F = imgui.ImVec2, imgui.WindowFlags
-        local side = sh * 0.085
-        local boardX = sw - sw * 0.22 - sw * 0.015          -- mep trai cua MT.board
+        local side = sh * 0.07
+        local boardX = sw - sw * 0.2 - sw * 0.012          -- mep trai cua MT.board
         imgui.SetNextWindowPos(V(boardX - side - sw * 0.006, sh * 0.025))
         imgui.SetNextWindowSize(V(side, side))
         imgui.PushStyleVarVec2(imgui.StyleVar.WindowPadding, V(0, 0))
@@ -6164,7 +6511,7 @@ local Race = (function()
                 if armed then MT.quitArm = nil; M.push("quit") else MT.quitArm = clockNow() + 3 end
             end
             local d = imgui.IsItemActive() and 0.7 or 1
-            dl:AddRectFilled(o, V(o.x + side, o.y + side), col32(0.80 * d, 0.13 * d, 0.16 * d, armed and 1 or 0.85), 4)
+            dl:AddRectFilled(o, V(o.x + side, o.y + side), col32((armed and 0.80 or 0.11) * d, (armed and 0.13 or 0.12) * d, 0.16 * d, armed and 1 or 0.8), side * 0.2)
             local white = col32(1, 1, 1, 1)
             local function center(size, y, str)
                 if not I18N.vn then str = I18N.strip(str) end
@@ -6371,7 +6718,73 @@ local Race = (function()
         track.last, track.dirty = l, true
         note((clip and "Clipping " or L("Điểm line ")) .. #l .. L(" đã đặt"))
     end
-    local LOCKED = { new = true, add = true, undo = true, bend = true, bendby = true, type = true, setsp = true, clrsp = true, rec = true, save = true, load = true, next = true, solo = true, test = true }
+    -- o chu nhat theo huong h: toa do doc (a) / ngang (b) cua diem so voi tam
+    local function zoneLocal(z, x, y)
+        local h = math.rad(z.h)
+        local fx, fy = -math.sin(h), math.cos(h)
+        return (x - z.x) * fx + (y - z.y) * fy, (x - z.x) * fy - (y - z.y) * fx
+    end
+    function MT.zoneStep(r, me, ang)
+        local h = math.rad(me.h or 0)
+        local rx, ry = me.x + math.sin(h) * 2.2, me.y - math.cos(h) * 2.2     -- duoi xe
+        for i, z in ipairs(track.zones or {}) do
+            local function inside(x, y)
+                local a, b = zoneLocal(z, x, y)
+                return math.abs(a) <= z.l / 2 and math.abs(b) <= z.w / 2 and math.abs((me.z or z.z) - z.z) < 4
+            end
+            if z.k ~= "line" and (inside(me.x, me.y) or inside(rx, ry)) then
+                if z.k == "cpz" then
+                    if ang > 12 then r.zhit = r.zhit or {}; r.zhit[i] = true end
+                else
+                    r.zban = r.zban or {}
+                    if not r.zban[i] then r.zban[i] = true; note(L("Chạm vùng cấm: bị trừ điểm")) end
+                end
+            end
+        end
+    end
+    function MT.zoneSel()
+        local list = track.zones
+        if not list or #list == 0 then return nil end
+        MT.zsel = clamp(MT.zsel or #list, 1, #list)
+        return list[MT.zsel], MT.zsel, #list
+    end
+    function MT.zoneCmd(a, v)
+        if run then note(L("Đang chạy, không sửa track")); return end
+        track.zones = track.zones or {}
+        local car = myCar()
+        local x, y, z, h
+        if car then x, y, z = getCarCoordinates(car); h = getCarHeading(car)
+        else x, y, z = getCharCoordinates(PLAYER_PED); h = getCharHeading(PLAYER_PED) end
+        if a == "zadd" then
+            local size = ({ cpz = { 8, 3 }, ban = { 8, 3 }, line = { 12, 0.6 } })[v]
+            if not size then return end
+            track.zones[#track.zones + 1] = { k = v, x = x, y = y, z = z, h = h, l = size[1], w = size[2] }
+            MT.zsel, track.last, track.dirty = #track.zones, track.zones, true
+            if v == "line" then
+                MT.lineRetry()
+                note("Line: BUILD " .. M.up.BUILD .. (M.mapSel and "" or ", thieu module map"))
+            end
+            return
+        end
+        local q = MT.zoneSel()
+        if not q then return end
+        if a == "znear" then
+            local best = math.huge
+            for i, o in ipairs(track.zones) do
+                local d = dist(x, y, o.x, o.y)
+                if d < best then best, MT.zsel = d, i end
+            end
+            return
+        elseif a == "znext" then MT.zsel = MT.zsel % #track.zones + 1; return
+        elseif a == "zlen" then q.l = clamp(q.l + v, q.k == "line" and 2 or 1, 100)
+        elseif a == "zwid" then q.w = clamp(q.w + v * (q.k == "line" and 0.2 or 1), 0.2, 40)
+        elseif a == "zrot" then q.h = (q.h + v) % 360
+        elseif a == "zmove" then q.x, q.y, q.z, q.h = x, y, z, h
+        elseif a == "zdel" then table.remove(track.zones, MT.zsel); MT.zsel = nil
+        end
+        q.mesh, track.dirty = nil, true
+    end
+    local LOCKED = { zadd = true, znear = true, znext = true, zlen = true, zwid = true, zrot = true, zmove = true, zdel = true, new = true, add = true, undo = true, bend = true, bendby = true, type = true, setsp = true, clrsp = true, rec = true, save = true, load = true, next = true, solo = true, test = true }
     MT.start = forceStart
     local function exec(a, v)
         if a == "_net" then MT.receive(v[1], v[2], v[3]); return end
@@ -6386,14 +6799,22 @@ local Race = (function()
             note(MT.rec and L("Đang ghi track: hãy lái từ xuất phát tới đích") or L("Đã dừng ghi (nhớ LƯU TRACK)"))
         elseif a == "new" then
             local name = v
+            local custom = M.customMap()
+            if not name and custom and custom:match("^[%w_%-]+$") then
+                local n, base = 1, custom
+                name = base
+                while fileExists(trk(name)) do n = n + 1; name = base .. "_" .. n end
+            end
             if not name or not name:match("^[%w_%-]+$") then
                 local n = 1
                 while fileExists(trk("track" .. n)) do n = n + 1 end
                 name = "track" .. n
             end
             abort(L("tạo track mới"))
-            track = { name = name, pts = {}, clips = {} }
+            track = { name = name, pts = {}, clips = {}, map = custom }
             note(L("Track mới: ") .. name)
+        elseif a == "zadd" or a == "znear" or a == "znext" or a == "zlen" or a == "zwid" or a == "zrot"
+            or a == "zmove" or a == "zdel" then MT.zoneCmd(a, v)
         elseif a == "add" then addPoint(v == "clip")
         elseif a == "undo" then if track.last then table.remove(track.last); track.dirty = true; note(L("Đã xoá điểm vừa đặt")) end
         elseif a == "bend" or a == "bendby" then
@@ -6632,7 +7053,7 @@ local Race = (function()
 
     -- ---------- cap nhat tu GitHub ----------
     do
-        local U = { BUILD = 15, latest = 15, log = "", status = "", busy = false }   -- TANG BUILD moi ban moi
+        local U = { BUILD = 19, latest = 19, log = "", status = "", busy = false }   -- TANG BUILD moi ban moi
         M.up = U
         U.PRIVATE = false     -- ban rieng: chi ghi de khi ban tu bam CAP NHAT (ban phat hanh: false)
         local RAW = "https://raw.githubusercontent.com/gforceimnotthedev/GforceProject/main/"
@@ -6640,7 +7061,7 @@ local Race = (function()
         local CACHE, TMP = ROOT .. "gforce_update.txt", ROOT .. "gforce_update.tmp"
         local TREE = "https://api.github.com/repos/gforceimnotthedev/GforceProject/git/trees/main?recursive=1"
         local STATE = ROOT .. "gforce_files.txt"      -- ghi lai file da tai (sha + duong dan)
-        local FOLDERS = { driftcam_music = true, driftcam_skins = true, StreetAmbient = true,
+        local FOLDERS = { gforce_handling = true, driftcam_music = true, driftcam_skins = true, StreetAmbient = true,
                           gforce_music = true, intro_screen = true, gforce_tracks = true, gforce_ui = true }
         local BLOCK = { vs = true, find = true, join = true, ok = true, srfind = true, srroom = true,
                         srinv = true, sraccept = true, srstart = true }
@@ -6671,7 +7092,7 @@ local Race = (function()
         end
         -- cho toi khi test(noi dung) tra ve ket qua
         local slow = false     -- downloadUrlToFile khong chay: lan sau dung requests luon cho file nho
-        local function get(url, test, seconds, size)
+        local function try(url, test, seconds, size)
             download(url, TMP, slow and size and size < 300000)
             for i = 1, seconds * 5 do
                 wait(200)
@@ -6682,8 +7103,19 @@ local Race = (function()
             end
             os.remove(TMP)
         end
+        local function get(url, test, seconds, size, tries)    -- mang chap chon: thu lai
+            for n = 1, tries or 3 do
+                local r = try(url, test, seconds, size)
+                if r then return r end
+                if n < (tries or 3) then wait(1000 * n) end
+            end
+        end
 
         -- danh sach file trong repo (khong can zip)
+        local function wanted(name)
+            return (name == "gforce.lua" or FOLDERS[name:match("^([^/]+)/") or ""])
+                and not name:find("..", 1, true) and not name:find("\\", 1, true)
+        end
         local function parseTree(s)
             if not s:match('"truncated"%s*:%s*%a+%s*}%s*$') then return nil end   -- chua tai xong
             local list = {}
@@ -6692,10 +7124,19 @@ local Race = (function()
                 local sha = obj:match('"sha"%s*:%s*"(%x+)"')
                 local size = tonumber(obj:match('"size"%s*:%s*(%d+)'))
                 if name and sha and size and obj:match('"type"%s*:%s*"blob"')
-                    and (name == "gforce.lua" or FOLDERS[name:match("^([^/]+)/") or ""])
-                    and not name:find("..", 1, true) and not name:find("\\", 1, true) then
+                    and wanted(name) then
                     list[#list + 1] = { name = name, sha = sha, size = size }
                 end
+            end
+            return list
+        end
+
+        -- du phong khi api.github.com bi gioi han luot: manifest.txt moi dong "sha size duong_dan", ket thuc "END"
+        local function parseManifest(s)
+            if not s:match("\nEND%s*$") then return nil end
+            local list = {}
+            for sha, size, name in s:gmatch("(%x+) (%d+) ([^\r\n]+)") do
+                if wanted(name) then list[#list + 1] = { name = name, sha = sha, size = tonumber(size) } end
             end
             return list
         end
@@ -6716,7 +7157,8 @@ local Race = (function()
             for sha, name in (read(STATE) or ""):gmatch("(%x+) ([^\r\n]+)") do old[name] = sha end
             local files, state, hasLua = {}, {}, false
             table.sort(list, function(a, b) return a.size < b.size end)   -- track va file nho ve truoc
-            for n, f in ipairs(list) do
+            local todo, total, got = {}, 0, 0
+            for _, f in ipairs(list) do
                 local need
                 if f.name == "gforce.lua" then
                     need, hasLua = newer, true
@@ -6725,8 +7167,14 @@ local Race = (function()
                     need = not cur or #cur ~= f.size or (old[f.name] ~= nil and old[f.name] ~= f.sha)
                     if not need then state[#state + 1] = f.sha .. " " .. f.name end
                 end
-                if need then
-                    U.status = L("Đang tải...") .. " " .. n .. "/" .. #list .. "  " .. f.name
+                if need then todo[#todo + 1] = f; total = total + f.size end
+            end
+            for n, f in ipairs(todo) do
+                do
+                    U.progress = got / math.max(total, 1)
+                    U.status = string.format("%s %d%% (%d/%d, %.1f MB)  %s", L("Đang tải..."), U.progress * 100, n, #todo,
+                        total / 1048576, f.name)
+                    got = got + f.size
                     local data = ""
                     if f.size > 0 then
                         local r = get(RAW .. encode(f.name), function(s)
@@ -6768,7 +7216,12 @@ local Race = (function()
                 local old = read(path)
                 if old then write(path .. ".bak", old) end
                 done[#done + 1] = { path, old }
-                if not write(path, f.data) then
+                -- ghi ra file tam roi doi ten: tat game giua chung khong lam hong file dang dung
+                local tmp = path .. ".new"
+                local okw = write(tmp, f.data) and read(tmp) == f.data
+                if okw and not os.rename(tmp, path) then okw = write(path, f.data) end
+                os.remove(tmp)
+                if not okw then
                     for _, d in ipairs(done) do if d[2] then write(d[1], d[2]) else os.remove(d[1]) end end
                     return false, L("không ghi được ") .. f.name
                 end
@@ -6785,7 +7238,8 @@ local Race = (function()
             local function job()
                 slow = false               -- thu lai thi dung lai cach tai binh thuong
                 local info = get(RAW .. "version.json", function(s)
-                    return s:match("}%s*$") and { build = tonumber(s:match('"build"%s*:%s*(%d+)')) }
+                    return s:match("}%s*$") and { build = tonumber(s:match('"build"%s*:%s*(%d+)')),
+                        data = tonumber(s:match('"data"%s*:%s*(%d+)')) }
                 end, 20)
                 if not info or not info.build then U.busy, U.status = false, L("Không kết nối được GitHub"); return end
                 U.latest = info.build
@@ -6801,11 +7255,14 @@ local Race = (function()
                     U.busy, U.status = false, L("Có bản mới: %d"):format(U.latest); note(U.status); return
                 end
                 if U.PRIVATE and not newer then U.busy, U.status = false, L("Đang là bản mới nhất"); return end
+                -- version.json co "data": tang so nay de may nguoi choi tu tai anh / track / nhac moi
+                local tag = info.data and ("DATA " .. info.data) or "DONE"
+                local synced = ((read(STATE) or "") .. "\n"):find(tag .. "\n", 1, true)
                 -- lan dau chay (chua co STATE) thi tu tai du cac thu muc
-                if U.latest < U.BUILD or (not newer and not install_after and (read(STATE) or ""):find("DONE", 1, true)) or busyMatch() then
+                if U.latest < U.BUILD or (not newer and not install_after and synced) or busyMatch() then
                     U.busy, U.status = false, L("Đang là bản mới nhất"); return
                 end
-                local list = get(TREE, parseTree, 30)
+                local list = get(TREE, parseTree, 30, nil, 1) or get(RAW .. "manifest.txt", parseManifest, 30)
                 local files, err, state
                 if list then files, err, state = fetch(list, newer) end
                 if files and newer then
@@ -6819,7 +7276,7 @@ local Race = (function()
                 if ok and #files > 0 then ok, err = install(files) end
                 U.busy = false
                 if not ok then U.status = L("Cập nhật lỗi: %s"):format(err or L("chưa tải được / đang trong trận")); note(U.status); return end
-                write(STATE, state .. "\nDONE")
+                write(STATE, state .. "\nDONE" .. (info.data and ("\nDATA " .. info.data) or ""))
                 if #files == 0 then U.status = L("Đang là bản mới nhất"); return end
                 note(L("Cập nhật xong, đang nạp lại..."))
                 wait(1000)
@@ -6836,6 +7293,14 @@ local Race = (function()
     end
 
     function M.update(dt, hold)
+        if not gamePaused() and MT.lineStep then
+            local ok, err = pcall(MT.lineStep)
+            if not ok then MT.lineStep = nil; print("[G-FORCE] line: " .. tostring(err)); note("Line 3D loi: " .. tostring(err):sub(-90)) end
+        end
+        if not gamePaused() and MT.zoneShadows then
+            local ok, err = pcall(MT.zoneShadows)
+            if not ok then MT.zoneShadows = nil; print("[G-FORCE] zone: " .. tostring(err)) end
+        end
         if not gamePaused() then                  -- Movie maker chay truoc: buoc khac loi cung khong chan viec ghi / phat
             local ok, err = pcall(MT.botStep, dt)
             if not ok then MT.botError(err) end
@@ -7150,39 +7615,55 @@ local Race = (function()
 
     local function fmtTime(t) return string.format("%d:%06.3f", math.floor(t / 60), t % 60) end
     -- bang xep hang goc tren trai (co avatar)
+    local function textW(size, str)
+        if not I18N.vn then str = I18N.strip(str) end
+        imgui.PushFont(fonts.menu or imgui.GetFont())
+        local w = imgui.CalcTextSize(str).x * size / imgui.GetFontSize()
+        imgui.PopFont()
+        return w
+    end
     function MT.board(dl, sw, sh, title, info, rows, bx0, by0, bw0, brh0)
-        local w, rh = bw0 or sw * 0.22, brh0 or sh * 0.066
-        local x, y = bx0 or (sw - w - sw * 0.015), by0 or sh * 0.025
-        local function box(x0, y0, x1, y1, c) dl:AddRectFilled(imgui.ImVec2(x0, y0), imgui.ImVec2(x1, y1), c, 4) end
-        local white, grey, green = col32(1, 1, 1, 1), col32(0.7, 0.72, 0.78, 1), col32(0.2, 1, 0.65, 1)
-        box(x, y, x + w, y + rh * 0.8, col32(0.02, 0.03, 0.05, 0.85))
-        box(x, y, x + 6, y + rh * 0.8, col32(cfg.bd_r, cfg.bd_g, cfg.bd_b, 1))
-        plain(rh * 0.42, x + 14, y + rh * 0.18, white, title)
-        plain(rh * 0.38, x + w * 0.66, y + rh * 0.2, green, info)
+        local V = imgui.ImVec2
+        local w, rh = bw0 or sw * 0.2, brh0 or sh * 0.052
+        local x, y = bx0 or (sw - w - sw * 0.012), by0 or sh * 0.02
+        local function box(x0, y0, x1, y1, c, r) dl:AddRectFilled(V(x0, y0), V(x1, y1), c, r or 8) end
+        local white, grey = col32(1, 1, 1, 1), col32(0.7, 0.72, 0.78, 1)
+        local yellow, green = col32(1, 0.78, 0.22, 1), col32(0.3, 0.9, 0.6, 1)
+        local hh = rh * 0.85
+        box(x, y, x + w, y + hh, col32(0.11, 0.12, 0.16, 0.92))
+        local art = M.art(title:find("HIGHWAY") and "highway" or title:find("PRIX") and "race" or "drift")
+        if art then
+            local k = math.min(1, hh / w)
+            dl:AddImage(art, V(x, y), V(x + w, y + hh), V(0, 0.6 - k / 2), V(1, 0.6 + k / 2), col32(1, 1, 1, 0.3))
+        end
+        box(x + 8, y + hh - 3, x + w * 0.35, y + hh, yellow, 2)
+        plain(rh * 0.42, x + 10, y + hh * 0.22, white, title)
+        plain(rh * 0.38, x + w - 10 - textW(rh * 0.38, info), y + hh * 0.26, yellow, info)
         for i, e in ipairs(rows) do
-            local top = y + rh * 0.86 + (i - 1) * (rh + 3)
-            box(x, top, x + w, top + rh, e.me and col32(0.1, 0.34, 0.3, 0.85) or col32(0.02, 0.03, 0.05, 0.68))
-            box(x, top, x + rh * 0.6, top + rh, i == 1 and col32(1, 1, 1, 0.9) or col32(1, 1, 1, 0.16))
-            plain(rh * 0.55, x + rh * 0.16, top + rh * 0.2, i == 1 and col32(0, 0, 0, 1) or white, tostring(i))
-            face(dl, x + rh * 0.7, top + 3, rh - 6, e.did, e.name)
-            plain(rh * 0.36, x + rh * 1.75, top + rh * 0.12, white, tostring(e.name):sub(1, 18))
-            if e.tag then plain(rh * 0.3, x + rh * 1.75, top + rh * 0.58, grey, e.tag) end
-            plain(rh * 0.36, x + w * 0.74, top + rh * 0.32, white, e.value)
+            local top = y + hh + 3 + (i - 1) * (rh + 2)
+            box(x, top, x + w, top + rh, e.me and col32(0.16, 0.40, 0.68, 0.85) or col32(0.11, 0.12, 0.16, 0.66), 6)
+            plain(rh * 0.5, x + 9, top + rh * 0.22, i == 1 and yellow or grey, tostring(i))
+            face(dl, x + rh * 0.65, top + rh * 0.12, rh * 0.76, e.did, e.name)
+            local nx = x + rh * 1.55
+            local value = tostring(e.value)
+            plain(rh * 0.4, nx, top + (e.tag and rh * 0.08 or rh * 0.24), white, tostring(e.name):sub(1, 16))
+            if e.tag then plain(rh * 0.28, nx, top + rh * 0.55, grey, e.tag) end
+            plain(rh * 0.42, x + w - 10 - textW(rh * 0.42, value), top + rh * 0.24, white, value)
             if e.hp then
-                local bx, bw = x + rh * 1.75, w - rh * 1.95
-                local k = clamp(e.hp / 100, 0, 1)
-                box(bx, top + rh * 0.72, bx + bw, top + rh * 0.9, col32(1, 1, 1, 0.14))
-                if k > 0 then box(bx, top + rh * 0.72, bx + bw * k, top + rh * 0.9, k > 0.3 and green or col32(1, 0.3, 0.25, 1)) end
+                local bw, k = x + w - 10 - nx, clamp(e.hp / 100, 0, 1)
+                box(nx, top + rh * 0.8, nx + bw, top + rh * 0.9, col32(1, 1, 1, 0.14), 2)
+                if k > 0 then box(nx, top + rh * 0.8, nx + bw * k, top + rh * 0.9, k > 0.3 and green or col32(1, 0.3, 0.25, 1), 2) end
             end
         end
     end
-    -- o so lon o giua phia tren
+    -- o so lon o giua phia tren: vien thuoc gon
     function MT.centerBox(dl, sw, sh, value, sub, color)
-        local w, y = sw * 0.12, sh * 0.015
-        dl:AddRectFilled(imgui.ImVec2(sw / 2 - w / 2, y), imgui.ImVec2(sw / 2 + w / 2, y + sh * 0.082), col32(0.02, 0.03, 0.05, 0.55), 8)
-        dl:AddRectFilled(imgui.ImVec2(sw / 2 - w / 2, y), imgui.ImVec2(sw / 2 + w / 2, y + 4), col32(cfg.bd_r, cfg.bd_g, cfg.bd_b, 1), 3)
-        label(dl, sh * 0.042, sw / 2, y + sh * 0.006, color, value)
-        label(dl, sh * 0.02, sw / 2, y + sh * 0.054, col32(0.85, 0.87, 0.92, 1), sub)
+        local V = imgui.ImVec2
+        local w, y, h = math.max(sw * 0.11, textW(sh * 0.02, sub) + sh * 0.04), sh * 0.015, sh * 0.075
+        dl:AddRectFilled(V(sw / 2 - w / 2, y), V(sw / 2 + w / 2, y + h), col32(0.11, 0.12, 0.16, 0.72), h * 0.25)
+        dl:AddRectFilled(V(sw / 2 - w * 0.18, y + h - 3), V(sw / 2 + w * 0.18, y + h), col32(1, 0.78, 0.22, 1), 2)
+        label(dl, sh * 0.04, sw / 2, y + sh * 0.004, color, value)
+        label(dl, sh * 0.02, sw / 2, y + sh * 0.048, col32(0.82, 0.85, 0.92, 1), sub)
     end
     function MT.driftHud(dl, sw, sh)
         local m = MT.s
@@ -7211,20 +7692,18 @@ local Race = (function()
 
     function MT.hwBar(dl, sw, sh, mine)
         local V = imgui.ImVec2
-        local x, y, w, h = sw * 0.015, sh * 0.2, sw * 0.34, sh * 0.055
+        local x, y, w, h = sw * 0.012, sh * 0.2, sw * 0.27, sh * 0.062
         local hp = mine.dnf and 0 or mine.hp or 100
         local k = clamp(hp / 100, 0, 1)
-        local color = k > 0.5 and col32(0.2, 1, 0.65, 1) or k > 0.25 and col32(1, 0.75, 0.2, 1) or col32(1, 0.25, 0.2, 1)
-        dl:AddRectFilled(V(x, y), V(x + w, y + h * 2.1), col32(0.02, 0.03, 0.05, 0.75), 8)
-        dl:AddRectFilled(V(x, y), V(x + 6, y + h * 2.1), col32(cfg.bd_r, cfg.bd_g, cfg.bd_b, 1), 3)
-        face(dl, x + 14, y + h * 0.15, h * 1.8, M.discordId(), "P")
-        local bx = x + 24 + h * 1.8
-        local bw = x + w - 12 - bx
-        plain(h * 0.7, bx, y + h * 0.15, col32(1, 1, 1, 1), L("BẠN"))
-        plain(h * 0.7, bx + bw - h * 2.2, y + h * 0.15, color, string.format("%d%%", math.ceil(hp)))
-        dl:AddRectFilled(V(bx, y + h), V(bx + bw, y + h * 1.85), col32(1, 1, 1, 0.14), 4)
-        if k > 0 then dl:AddRectFilled(V(bx, y + h), V(bx + bw * k, y + h * 1.85), color, 4) end
-        for i = 1, 9 do dl:AddLine(V(bx + bw * i / 10, y + h), V(bx + bw * i / 10, y + h * 1.85), col32(0, 0, 0, 0.55), 2) end
+        local color = k > 0.5 and col32(0.3, 0.9, 0.6, 1) or k > 0.25 and col32(1, 0.78, 0.22, 1) or col32(1, 0.25, 0.2, 1)
+        dl:AddRectFilled(V(x, y), V(x + w, y + h), col32(0.11, 0.12, 0.16, 0.75), 10)
+        face(dl, x + 6, y + 6, h - 12, M.discordId(), "P")
+        local bx, bw = x + h + 4, w - h - 14
+        local pct = string.format("%d%%", math.ceil(hp))
+        plain(h * 0.38, bx, y + h * 0.1, col32(1, 1, 1, 1), L("BẠN"))
+        plain(h * 0.38, bx + bw - textW(h * 0.38, pct), y + h * 0.1, color, pct)
+        dl:AddRectFilled(V(bx, y + h * 0.6), V(bx + bw, y + h * 0.82), col32(1, 1, 1, 0.14), 4)
+        if k > 0 then dl:AddRectFilled(V(bx, y + h * 0.6), V(bx + bw * k, y + h * 0.82), color, 4) end
     end
 
     local function drawRace(sw, sh)
@@ -7279,6 +7758,265 @@ local Race = (function()
         MT.centerBox(dl, sw, sh, fmtTime(mine.time or r.t or 0), sub, col32(0.2, 1, 0.65, 1))
     end
 
+    -- chia o 1.5 m, moi dinh bam mat dat, dan anh bang AddImageQuad
+    local ZSTYLE = { cpz = { "cpz", 0.2, 1, 0.45 }, ban = { "cpban", 1, 0.2, 0.2 }, line = { "line", 1, 1, 1 } }
+    local function zoneMesh(z)
+        if z.mesh then return z.mesh end
+        local nl = math.max(1, math.min(60, math.ceil(z.l / 1.5)))
+        local nw = math.max(1, math.min(16, math.ceil(z.w / 1.5)))
+        local h = math.rad(z.h)
+        local fx, fy = -math.sin(h), math.cos(h)
+        local m = { nl = nl, nw = nw }
+        for i = 0, nl do
+            m[i] = {}
+            for j = 0, nw do
+                local a, b = (i / nl - 0.5) * z.l, (j / nw - 0.5) * z.w
+                m[i][j] = { x = z.x + fx * a + fy * b, y = z.y + fy * a - fx * b, z = z.z }
+            end
+        end
+        z.mesh = m
+        return m
+    end
+    -- kieu den xe: CShadows ve anh bam theo mat duong, bi xe / dia hinh che dung
+    local SH = { tex = {}, mode = 1, frames = 0 }      -- mode: 1 tu dong, 2 den xe, 3 lop phu
+    local LOCK = getWorkingDirectory() .. "/gforce_zone.lock"   -- con file = lan truoc vang game khi ve
+    do
+        local f = io.open(LOCK, "r")
+        if f then f:close(); SH.mode = 3 end
+    end
+    function MT.zoneMode() return SH.mode end
+    function MT.zoneCycle()
+        SH.mode = SH.mode % 3 + 1
+        SH.failed, SH.tex, SH.frames = nil, {}, 0
+        os.remove(LOCK)
+    end
+    function MT.zoneNative()
+        if SH.failed or SH.mode == 3 then return false end
+        return SH.mode == 2 or not M.customMap()    -- map custom la object: bong do game khong phu len
+    end
+    local function zoneTexture(kind)
+        if SH.tex[kind] ~= nil then return SH.tex[kind] end
+        local name = ZSTYLE[kind][1]
+        local base = Asset.root("gforce_ui") .. "gforce_ui/" .. name
+        SH.tex[kind] = false
+        for _, ext in ipairs(kind == "line" and { ".jpg", ".png" } or { ".png", ".jpg" }) do
+            local ok, t = pcall(M.mapSel.gameTexture, base .. ext)
+            if ok and t then SH.tex[kind] = t; break
+            elseif not ok then print("[G-FORCE] zone texture: " .. tostring(t)) end
+        end
+        return SH.tex[kind]
+    end
+    function MT.zoneShadows()
+        if not track.zones or #track.zones == 0 or not M.mapSel or not MT.zoneNative() then return end
+        local px, py = getCharCoordinates(PLAYER_PED)
+        local near = {}
+        for i, z in ipairs(track.zones) do
+            local d = dist(px, py, z.x, z.y) - z.l / 2
+            if d < 100 and not MT.lineReal(z) then near[#near + 1] = { d = d, i = i, z = z } end
+        end
+        if #near == 0 then return end
+        table.sort(near, function(a, b) return a.d < b.d end)
+        if not SH.fn then
+            local ffi = require("ffi")
+            local ok, f = pcall(M.mapSel.shadowFn)
+            if not ok then SH.failed = true; print("[G-FORCE] zone: " .. tostring(f)); return end
+            SH.fn, SH.pos = f, ffi.new("float[3]")
+        end
+        if SH.frames == 0 then local f = io.open(LOCK, "w"); if f then f:close() end end
+        local left = 30          -- game chi giu 48 bong moi khung hinh, chua cho cho xe
+        for _, e in ipairs(near) do
+            local z = e.z
+            local tex = zoneTexture(z.k)
+            if tex then
+                local h = math.rad(z.h)
+                local fx, fy = -math.sin(h), math.cos(h)
+                local parts = z.k == "line" and math.max(1, math.ceil(z.l / 6)) or 1
+                local len = z.l / parts
+                local power = (run and run.zhit and run.zhit[e.i]) and 110 or 255
+                for n = 1, parts do
+                    if left <= 0 then break end
+                    left = left - 1
+                    local a = -z.l / 2 + len * (n - 0.5)
+                    SH.pos[0], SH.pos[1], SH.pos[2] = z.x + fx * a, z.y + fy * a, z.z + 1.0
+                    SH.fn(2, tex, SH.pos, fx * len / 2, fy * len / 2, fy * z.w / 2, -fx * z.w / 2,
+                        power, 255, 255, 255, 6.0, false, 1.0, nil, true)
+                end
+            else SH.failed = true end      -- khong tao duoc anh: chuyen sang lop phu
+        end
+        if SH.frames < 180 then
+            SH.frames = SH.frames + 1
+            if SH.frames == 180 then os.remove(LOCK) end
+        end
+    end
+
+    -- line la vat the that: cac doan 2 m noi nhau, nghieng theo mat duong, khong va cham
+    local LN = { made = {}, t = 0 }
+    local LLOCK = getWorkingDirectory() .. "/gforce_line.lock"     -- con file = lan truoc vang game khi nap model
+    do
+        local f = io.open(LLOCK, "r")
+        if f then f:close(); LN.failed = true end
+    end
+    local function lineDrop(z)
+        for _, o in ipairs(LN.made[z].objs) do
+            if doesObjectExist(o) then deleteObject(o) end
+        end
+        LN.made[z] = nil
+    end
+    function MT.lineClear()
+        for z in pairs(LN.made) do lineDrop(z) end
+        os.remove(LLOCK)          -- tat script binh thuong khong tinh la vang game
+    end
+    function MT.lineRetry() LN.failed, LN.why, LN.say = nil, nil, true; os.remove(LLOCK) end
+    function MT.lineReal(z) return LN.made[z] ~= nil end
+    function MT.lineStatus()
+        if LN.failed then return "LINE 3D: LOI - " .. (LN.why or "lan truoc vang game, bam VE ZONE de thu lai") end
+        local n = 0
+        for _, m in pairs(LN.made) do n = n + #m.objs end
+        return "LINE 3D: " .. n .. " obj"
+    end
+    local function lineBuild(z, sig)
+        local path = Asset.root("gforce_ui") .. "gforce_ui/line"
+        path = fileExists(path .. ".jpg") and path .. ".jpg" or fileExists(path .. ".png") and path .. ".png" or nil
+        if not LN.tested then local f = io.open(LLOCK, "w"); if f then f:close() end end
+        local ok, model = pcall(M.mapSel.lineModel, z.w, path)
+        if not ok or not model then
+            LN.failed, LN.why = true, tostring(model or "khong tao duoc model")
+            os.remove(LLOCK)
+            M.mapSel.lineLog("LOI " .. LN.why)
+            note("Line 3D loi: " .. LN.why:sub(-90))
+            return
+        end
+        local base = 1.0        -- tam xe cach mat duong, dung khi game khong do duoc dat
+        if isCharInAnyCar(PLAYER_PED) then
+            local okb, v = pcall(function()
+                return getDistanceFromCentreOfMassToBaseOfModel(getCarModel(storeCarCharIsInNoSave(PLAYER_PED)))
+            end)
+            base = okb and tonumber(v) or 0.6
+        end
+        local function ground(x, y)
+            local okg, g = pcall(getGroundZFor3dCoord, x, y, z.z + 3)
+            if okg and g and g ~= 0 and math.abs(g - (z.z - base)) < 8 then return g end
+            return z.z - base
+        end
+        local h = math.rad(z.h)
+        local fx, fy = -math.sin(h), math.cos(h)
+        local n = math.max(1, math.ceil(z.l / 2))
+        local made = { sig = sig, objs = {} }
+        LN.made[z] = made
+        local make = createObjectNoOffset or createObject
+        for i = 1, n do
+            local a = n == 1 and 0 or -z.l / 2 + 1 + (z.l - 2) * (i - 1) / (n - 1)
+            local x, y = z.x + fx * a, z.y + fy * a
+            local back, front = ground(x - fx, y - fy), ground(x + fx, y + fy)
+            local left = ground(x - fy * z.w / 2, y + fx * z.w / 2)
+            local right = ground(x + fy * z.w / 2, y - fx * z.w / 2)
+            local o = make(model, x, y, (back + front) / 2 + 0.04)
+            setObjectCollision(o, false)
+            setObjectRotation(o, math.deg(math.atan2(front - back, 2)),
+                math.deg(math.atan2(left - right, math.max(z.w, 0.2))), z.h)
+            made.objs[#made.objs + 1] = o
+        end
+        if not LN.tested then LN.tested = os.clock() end
+        M.mapSel.lineLog("7 da tao " .. #made.objs .. " object, model " .. model)
+        if LN.say then
+            LN.say = nil
+            local shown = 0
+            for _, o in ipairs(made.objs) do if doesObjectExist(o) then shown = shown + 1 end end
+            note("Line 3D: " .. shown .. "/" .. #made.objs .. " object")
+        end
+    end
+    function MT.lineStep()
+        local now = os.clock()
+        if type(LN.tested) == "number" and now - LN.tested > 3 then os.remove(LLOCK); LN.tested = true end
+        if now - LN.t < 0.25 then return end
+        LN.t = now
+        local px, py = getCharCoordinates(PLAYER_PED)
+        local want, total = {}, 0
+        for _, z in ipairs(track.zones or {}) do
+            if z.k == "line" and M.mapSel and not LN.failed then
+                local d = dist(px, py, z.x, z.y) - z.l / 2
+                local sig = string.format("%.2f %.2f %.2f %.1f %.1f %.1f %s", z.x, z.y, z.z, z.h, z.l, z.w, tostring(M.customMap()))
+                if d < (LN.made[z] and 150 or 100) and total < 150 then
+                    total = total + math.ceil(z.l / 2)
+                    want[z] = true
+                    if LN.made[z] and LN.made[z].sig ~= sig then lineDrop(z) end
+                    if not LN.made[z] then
+                        local ok, err = pcall(lineBuild, z, sig)
+                        if not ok then
+                            LN.failed, LN.why, LN.made[z] = true, tostring(err), nil
+                            os.remove(LLOCK)
+                            M.mapSel.lineLog("LOI " .. LN.why)
+                            note("Line 3D loi: " .. LN.why:sub(-90))
+                        end
+                        return
+                    end   -- moi nhip dung 1 line
+                end
+            end
+        end
+        for z in pairs(LN.made) do
+            if not want[z] then lineDrop(z) end
+        end
+    end
+
+    function MT.drawZones(dl, outline)
+        if not track.zones or #track.zones == 0 or not isPointOnScreen or not convert3DCoordsToScreen then return end
+        local px, py = getCharCoordinates(PLAYER_PED)
+        local cars = { { x = px, y = py } }          -- chua lo duoi xe de anh khong de len xe
+        for _, p in ipairs(MT.near or {}) do
+            if doesCharExist(p.ped) then
+                local x, y = getCharCoordinates(p.ped)
+                cars[#cars + 1] = { x = x, y = y }
+            end
+        end
+        local hole = isCharInAnyCar(PLAYER_PED) and 2.3 or 0.6
+        local V = imgui.ImVec2
+        for i, z in ipairs(track.zones) do
+            if dist(px, py, z.x, z.y) < 90 + z.l / 2 then
+                local m, st = zoneMesh(z), ZSTYLE[z.k]
+                local tex = not outline and M.art(st[1])
+                local dim = (run and run.zhit and run.zhit[i]) and 0.5 or 1
+                local tint = tex and col32(1, 1, 1, 0.85 * dim) or col32(st[2], st[3], st[4], 0.4 * dim)
+                local tile = z.k == "line" and math.max(1, math.floor(z.l / 4 + 0.5)) or 1   -- line: lap anh moi ~4 m
+                local pt = {}
+                for a = 0, m.nl do
+                    pt[a] = {}
+                    for b = 0, m.nw do pt[a][b] = screen(m[a][b]) or false end
+                end
+                for a = 0, (outline or MT.lineReal(z)) and -1 or m.nl - 1 do
+                    local v0 = a / m.nl * tile
+                    local v1 = v0 + tile / m.nl
+                    local base = math.floor(v0 + 1e-4)
+                    v0, v1 = v0 - base, math.min(1, v1 - base)
+                    for b = 0, m.nw - 1 do
+                        local p1, p2, p3, p4 = pt[a][b], pt[a][b + 1], pt[a + 1][b + 1], pt[a + 1][b]
+                        if p1 and p2 and p3 and p4 then
+                            local cx = (m[a][b].x + m[a + 1][b + 1].x) / 2
+                            local cy = (m[a][b].y + m[a + 1][b + 1].y) / 2
+                            local covered = false
+                            for _, c in ipairs(cars) do
+                                if dist(cx, cy, c.x, c.y) < hole then covered = true; break end
+                            end
+                            if not covered then
+                                if tex then
+                                    local u0, u1 = b / m.nw, (b + 1) / m.nw
+                                    dl:AddImageQuad(tex, p1, p2, p3, p4, V(u0, v0), V(u1, v0), V(u1, v1), V(u0, v1), tint)
+                                else
+                                    dl:AddQuadFilled(p1, p2, p3, p4, tint)
+                                end
+                            end
+                        end
+                    end
+                end
+                if MT.editor and MT.zoneSel() == z then
+                    local c = { pt[0][0], pt[0][m.nw], pt[m.nl][m.nw], pt[m.nl][0] }
+                    for k = 1, 4 do
+                        if c[k] and c[k % 4 + 1] then dl:AddLine(c[k], c[k % 4 + 1], col32(1, 0.78, 0.22, 1), 4) end
+                    end
+                end
+            end
+        end
+    end
+
     local function draw()
         local dl = imgui.GetBackgroundDrawList()
         local io = imgui.GetIO()
@@ -7314,6 +8052,8 @@ local Race = (function()
                 end
             end
         end
+
+        MT.drawZones(dl, MT.zoneNative())
 
         if cfg.race_line and isPointOnScreen and convert3DCoordsToScreen then
             for i = 2, MT.editor and #track.pts or 1 do   -- line chi hien khi tao track
@@ -7420,9 +8160,34 @@ local Race = (function()
         end
         imgui.SameLine()
         if btn(L("NẠP TRACK KẾ"), "next") then M.push("next") end
+        local custom = M.customMap()
+        imgui.TextWrapped(T(L("Map: ") .. (custom or "San Andreas")))
+        if btn(L("CHỌN MAP CUSTOM"), "pickmap", -1) and M.mapSel then MT.editor = false; M.mapSel.open() end
         imgui.Separator()
         cmd2(L("TẠO LINE"), "add", nil, L("TẠO CLIPPING"), "add", "clip")
         if btn(L("XOÁ ĐIỂM VỪA ĐẶT"), "undo", -1) then M.push("undo") end
+        imgui.Separator()
+        local third = (imgui.GetContentRegionAvail().x - 16) / 3
+        if btn("CLIP ZONE", "zcpz", third) then M.push("zadd", "cpz") end
+        imgui.SameLine()
+        if btn(L("VÙNG CẤM"), "zban", third) then M.push("zadd", "ban") end
+        imgui.SameLine()
+        if btn("LINE", "zline", third) then M.push("zadd", "line") end
+        imgui.TextWrapped(T(MT.lineStatus() .. "   |   BUILD " .. M.up.BUILD))
+        local mode = MT.zoneMode()
+        if btn(mode == 1 and L("VẼ ZONE: TỰ ĐỘNG") or mode == 2 and L("VẼ ZONE: KIỂU ĐÈN XE") or L("VẼ ZONE: LỚP PHỦ"), "zmode", -1) then
+            MT.zoneCycle(); MT.lineRetry()
+        end
+        local q, qi, qn = MT.zoneSel()
+        if q then
+            local kind = ({ cpz = "CLIP ZONE", ban = L("VÙNG CẤM"), line = "LINE" })[q.k]
+            imgui.TextWrapped(T(string.format("%s %d/%d: %.1f x %.1f m", kind, qi, qn, q.l, q.w)))
+            cmd2(L("CHỌN GẦN NHẤT"), "znear", nil, L("CHỌN KẾ"), "znext", nil)
+            cmd2(L("DÀI -"), "zlen", -1, L("DÀI +"), "zlen", 1)
+            cmd2(L("RỘNG -"), "zwid", -1, L("RỘNG +"), "zwid", 1)
+            cmd2(L("XOAY TRÁI"), "zrot", 5, L("XOAY PHẢI"), "zrot", -5)
+            cmd2(L("DỜI TỚI XE"), "zmove", nil, L("XOÁ ZONE"), "zdel", nil)
+        end
         local seg, bend = M.nearest()
         imgui.TextWrapped(T(seg and string.format(L("Đoạn %d-%d: cong %.0f độ"), seg - 1, seg, bend)
             or L("Đặt 2 điểm để chỉnh độ cong")))
@@ -7458,8 +8223,8 @@ local Race = (function()
         local sw, sh = io_.DisplaySize.x, io_.DisplaySize.y
         imgui.SetNextWindowPos(imgui.ImVec2(sw * 0.05, sh * 0.08), imgui.Cond.FirstUseEver)
         imgui.SetNextWindowSize(imgui.ImVec2(sw * 0.32, sh * 0.84), imgui.Cond.Always)
-        imgui.PushStyleColor(imgui.Col.WindowBg, imgui.ImVec4(0, 0, 0, 0.88))
-        imgui.PushStyleColor(imgui.Col.Border, imgui.ImVec4(1, 0.16, 0.16, 1))
+        imgui.PushStyleColor(imgui.Col.WindowBg, imgui.ImVec4(0.11, 0.12, 0.16, 0.94))
+        imgui.PushStyleColor(imgui.Col.Border, imgui.ImVec4(1, 0.78, 0.22, 1))
         imgui.PushStyleVarFloat(imgui.StyleVar.WindowBorderSize, 4)
         imgui.Begin("TRACK EDITOR###gf_editor", nil,
             imgui.WindowFlags.NoResize + imgui.WindowFlags.NoCollapse)
@@ -7853,7 +8618,9 @@ local Race = (function()
             fade(1)
             local ar, ag, ab = cfg.accr, cfg.accg, cfg.accb
             local bg = uiImage("bg")
-            if bg then
+            if not (MT.maps or MT.lb or MT.tpick) then
+                dl:AddRectFilled(V(0, 0), V(sw, sh), col32(0, 0, 0, 0.2))
+            elseif bg then
                 dl:AddImage(bg, V(0, 0), V(sw, sh), V(0, 0), V(1, 1), col32(1, 1, 1, 1))
                 dl:AddRectFilled(V(0, 0), V(sw, sh), col32(0, 0, 0, 0.45))
             else
@@ -7872,61 +8639,9 @@ local Race = (function()
             end
             AN.mapsOn = false
 
-            -- ho so (goc tren trai)
-            local side = sh * 0.19
-            local hk = AN.k(AN.open, 0.05)
-            local px, py = sw * 0.045 - (1 - hk) * sw * 0.08, sh * 0.055
-            fade(hk)
-            local ok, id = pcall(myId)
-            local name = ok and id and nick(id) or "Player"
-            local did = M.discordId()
-            face(dl, px, py, side, did, name)
-            dl:AddRect(V(px, py), V(px + side, py + side), col32(ar, ag, ab, 1), 6, 15, 4)
-            local tx = px + side + sw * 0.022
-            put(dl, sh * 0.075, tx, py + side * 0.08, white, name, sw * 0.4)
-            local u = did and DC.users[did]
-            put(dl, sh * 0.038, tx, py + side * 0.55, grey, u and u.name or (did and "Discord" or "Discord: chưa đăng nhập"), sw * 0.45)
-            local tk = AN.k(AN.open, 0.12)
-            local drop = (1 - tk) * sh * 0.1
-            fade(tk)
-            if button(dl, "lbopen", "BẢNG XẾP HẠNG", sw - sh * 0.13 - sw * 0.355, sh * 0.04 - drop, sw * 0.16, sh * 0.09, panel, white) then
-                MT.lb, MT.lbOpened, MT.lbpage = true, false, 0
-            end
-            if button(dl, "set", "CÀI ĐẶT / TRACK", sw - sh * 0.13 - sw * 0.19, sh * 0.04 - drop, sw * 0.175, sh * 0.09, panel, white) then
-                MT.panel, MT.picker, M.wantSettings = false, false, true
-            end
-            if button(dl, "close", "X", sw - sh * 0.13, sh * 0.04 - drop, sh * 0.09, sh * 0.09, panel, white) then AN.out = now end
-
-            -- doi man hinh (chinh / chon che do / cho tran) thi chay lai hieu ung vao
             local info = not MT.picker and waitInfo() or nil
-            local view = MT.picker and "picker" or MT.lb and "lb" or info and "wait" or "main"
+            local view = MT.tpick and "tpick" or MT.lb and "lb" or info and "wait" or "main"
             if view ~= AN.view then AN.view, AN.t, AN.pt = view, now, now + 0.12 end
-
-            if MT.picker then
-                -- chon che do: 4 the
-                local ttl = AN.k(AN.t, 0)
-                fade(ttl)
-                put(dl, sh * 0.06, sw / 2, sh * (0.3 - 0.04 * (1 - ttl)), white, "CHỌN CHẾ ĐỘ", sw * 0.8, true)
-                local gap = sw * 0.018
-                local w = (sw * 0.91 - gap * 3) / 4
-                local h = math.min(w * 1.15, sh * 0.5)
-                for i, m in ipairs(MODES) do
-                    local d = 0.05 + (i - 1) * 0.07        -- tung the troi len lan luot
-                    local x, y = sw * 0.045 + (i - 1) * (w + gap), sh * 0.41 + (1 - AN.back(AN.t, d)) * sh * 0.18
-                    fade(AN.k(AN.t, d, 0.25))
-                    local clicked = hit("mode" .. i, x, y, w, h)
-                    art(dl, m, x, y, w, h)
-                    put(dl, h * 0.09, x + w / 2, y + h * 0.7, white, m.name, w * 0.92, true)
-                    put(dl, h * 0.06, x + w / 2, y + h * 0.85, grey, m.sub, w * 0.92, true)
-                    local on = (MT.pmode or 1) == i
-                    dl:AddRect(V(x, y), V(x + w, y + h), on and col32(1, 0.8, 0.2, 0.75 + 0.25 * math.sin(now * 4)) or col32(1, 1, 1, 0.25), 10, 15, on and 6 or 2)
-                    if clicked then MT.pmode, MT.picker, MT.ppage = i, false, 0 end
-                end
-                fade(AN.k(AN.t, 0.3))
-                if button(dl, "back", "ĐÓNG", sw * 0.4, sh * 0.93 - sh * 0.02, sw * 0.2, sh * 0.075, panel, white) then MT.picker = false end
-                dl:PopClipRect()
-                return
-            end
 
             if MT.tpick then
                 -- chon track: 6 the moi trang, co ban do nho
@@ -7990,7 +8705,7 @@ local Race = (function()
                 if not MT.lbOpened then MT.lbOpened = true; M.lbRefresh() end
                 local ttl = AN.k(AN.t, 0)
                 fade(ttl)
-                local lbg = uiImage("leaderboard_bg") or bg
+                local lbg = uiImage("leaderboard_bg") or M.art("driftcam_skins/menu_bg") or bg
                 if lbg then
                     dl:AddImage(lbg, V(0, 0), V(sw, sh), V(0, 0), V(1, 1), col32(1, 1, 1, ttl))
                     dl:AddRectFilled(V(0, 0), V(sw, sh), col32(0, 0, 0, 0.45 * ttl))
@@ -8059,13 +8774,122 @@ local Race = (function()
 
             local m = mode()
             local r = MT.sr
-            -- danh sach moi (ben trai)
-            if m.key ~= "editor" then
+            -- mau cua menu
+            local navy = function() return col32(0.09, 0.11, 0.17, 1) end
+            local bar = function() return col32(0.11, 0.12, 0.16, 0.96) end
+            local paper = function() return col32(0.92, 0.93, 0.95, 0.97) end
+            local yellow = function() return col32(1, 0.78, 0.22, 1) end
+            if info then MT.tab, MT.inv = 2, false end
+            local tab = MT.tab or 1
+            local x0, W, gap = sw * 0.045, math.min(sw * 0.46, sh * 1.05), sh * 0.014
+
+            -- thanh tren kieu hub: tab + cai dat + BXH + dong
+            local tk = AN.k(AN.open, 0.05)
+            local ty, th = sh * 0.04 - (1 - tk) * sh * 0.1, sh * 0.1
+            local newVer = M.up and M.up.latest > M.up.BUILD
+            fade(tk)
+            dl:AddRectFilled(V(x0, ty), V(x0 + sw * 0.6, ty + th), bar(), 10)
+            local cx = x0
+            local function top(id, ww, on, draw)
+                local x, w = cx, sw * ww
+                cx = cx + w
+                local clicked = hit(id, x, ty, w, th)
+                draw(x, w, on and white or grey)
+                if on then dl:AddRectFilled(V(x + w * 0.1, ty + th - 5), V(x + w * 0.9, ty + th), col32(0.2, 0.6, 0.95, 1), 2) end
+                return clicked and not AN.out
+            end
+            local function label(text)
+                return function(x, w, ink) put(dl, th * 0.34, x + w / 2, ty + th * 0.32, ink, text, w * 0.9, true) end
+            end
+            local function goTab(i) if not info then MT.tab, MT.inv, AN.t = i, false, now end end
+            for i, name in ipairs({ "CHƠI ĐƠN", "NHIỀU NGƯỜI", "XƯỞNG" }) do
+                if top("tab" .. i, ({ 0.13, 0.165, 0.1 })[i], tab == i, label(name)) then goTab(i) end
+            end
+            if top("tab4", 0.11, false, label("CÀI ĐẶT")) and not info then MT.panel, M.wantSettings = false, "general" end
+            if newVer then      -- nhan do kieu "CLAIM" phia tren tab
+                local bx = cx - sw * 0.092
+                dl:AddRectFilled(V(bx, ty - th * 0.3), V(bx + sw * 0.074, ty + th * 0.12), col32(0.93, 0.2, 0.3, 1), 8)
+                put(dl, th * 0.26, bx + sw * 0.037, ty - th * 0.23, white, "MỚI", sw * 0.07, true)
+            end
+            if top("lbopen", 0.055, false, function(x, w)          -- cup = bang xep hang
+                local mx, u = x + w / 2, th * 0.11
+                dl:AddRectFilled(V(mx - u * 1.4, ty + u * 2.3), V(mx + u * 1.4, ty + u * 4.8), white, u * 1.1, 12)
+                dl:AddCircle(V(mx - u * 1.5, ty + u * 3.3), u * 0.8, white, 12, 2)
+                dl:AddCircle(V(mx + u * 1.5, ty + u * 3.3), u * 0.8, white, 12, 2)
+                dl:AddRectFilled(V(mx - u * 0.3, ty + u * 4.6), V(mx + u * 0.3, ty + u * 6), white)
+                dl:AddRectFilled(V(mx - u * 1.2, ty + u * 6), V(mx + u * 1.2, ty + u * 6.7), white, 2)
+            end) then MT.lb, MT.lbOpened, MT.lbpage = true, false, 0 end
+            if top("close", 0.04, false, label("X")) then AN.out = now end
+
+            -- ho so nguoi choi (goc tren phai)
+            local rx, rw = sw * 0.685, sw * 0.27
+            do
+                local w, h = rw, sh * 0.12
+                local x, y = rx + (1 - tk) * sw * 0.1, sh * 0.04
+                dl:AddRectFilled(V(x, y), V(x + w, y + h), bar(), 10)
+                local ok, id = pcall(myId)
+                local name = ok and id and nick(id) or "Player"
+                local did = M.discordId()
+                local av = h * 0.8
+                face(dl, x + w - av - h * 0.1, y + h * 0.1, av, did, name)
+                dl:AddRect(V(x + w - av - h * 0.1, y + h * 0.1), V(x + w - h * 0.1, y + h * 0.9), yellow(), 6, 15, 3)
+                local u = did and DC.users[did]
+                put(dl, h * 0.36, x + w * 0.05, y + h * 0.14, white, name, w - av - w * 0.12)
+                put(dl, h * 0.23, x + w * 0.05, y + h * 0.62, grey,
+                    u and u.name or (did and "Discord" or "Discord: chưa đăng nhập"), w - av - w * 0.12)
+            end
+
+            -- hinh ve tren the
+            local function car(x, y, sz, ink, hole)   -- xe nhin tu tren
+                dl:AddRectFilled(V(x, y), V(x + sz * 0.5, y + sz), ink, sz * 0.18)
+                dl:AddRectFilled(V(x + sz * 0.09, y + sz * 0.24), V(x + sz * 0.41, y + sz * 0.4), hole, sz * 0.05)
+                dl:AddRectFilled(V(x + sz * 0.09, y + sz * 0.66), V(x + sz * 0.41, y + sz * 0.76), hole, sz * 0.05)
+            end
+            local function icon(kind, x, y, sz, ink, hole)
+                if kind == "drift" then
+                    car(x + sz * 0.45, y, sz, ink, hole)
+                    for i = 0, 1 do dl:AddLine(V(x + i * sz * 0.22, y + sz), V(x + sz * 0.42 + i * sz * 0.22, y + sz * 0.5), ink, sz * 0.05) end
+                elseif kind == "tandem" then
+                    car(x + sz * 0.1, y + sz * 0.18, sz * 0.8, ink, hole)
+                    car(x + sz * 0.65, y, sz * 0.8, ink, hole)
+                elseif kind == "flag" then
+                    dl:AddRectFilled(V(x + sz * 0.1, y), V(x + sz * 0.16, y + sz), ink)
+                    for i = 0, 3 do for j = 0, 2 do
+                        if (i + j) % 2 == 0 then
+                            local px, py, c = x + sz * 0.16 + i * sz * 0.21, y + j * sz * 0.19, sz * 0.21
+                            dl:AddRectFilled(V(px, py), V(px + c, py + sz * 0.19), ink)
+                        end
+                    end end
+                    dl:AddRect(V(x + sz * 0.16, y), V(x + sz, y + sz * 0.57), ink, 0, 15, 2)
+                elseif kind == "road" then
+                    dl:AddLine(V(x + sz * 0.1, y + sz), V(x + sz * 0.4, y), ink, sz * 0.08)
+                    dl:AddLine(V(x + sz * 0.95, y + sz), V(x + sz * 0.65, y), ink, sz * 0.08)
+                    for i = 0, 2 do dl:AddRectFilled(V(x + sz * 0.49, y + i * sz * 0.36), V(x + sz * 0.56, y + i * sz * 0.36 + sz * 0.22), ink) end
+                elseif kind == "house" then
+                    dl:AddLine(V(x, y + sz * 0.42), V(x + sz * 0.6, y), ink, sz * 0.08)
+                    dl:AddLine(V(x + sz * 0.6, y), V(x + sz * 1.2, y + sz * 0.42), ink, sz * 0.08)
+                    dl:AddRectFilled(V(x + sz * 0.3, y + sz * 0.5), V(x + sz * 0.9, y + sz * 0.86), ink, sz * 0.14)
+                    for _, k in ipairs({ 0.34, 0.74 }) do dl:AddRectFilled(V(x + sz * k, y + sz * 0.82), V(x + sz * (k + 0.12), y + sz), ink, 3) end
+                end
+            end
+
+            if info then
+                local u, Wd = sh * 0.01, sw * 0.3
+                local H = u * 8.8 + #info.rows * u * 9 + (info.info and u * 3.8 or 0) + u * 9.4
+                if H > sh * 0.76 then u = u * sh * 0.76 / H; H = sh * 0.76 end
+                fade(AN.k(AN.t, 0.05))
+                imgui.SetCursorScreenPos(V(sw * 0.955 - Wd, sh * 0.2))
+                waitBody(info, u, Wd, H)
+            end
+
+            if MT.inv then
+                -- danh sach moi (thay cho cac the)
                 local lk = AN.k(AN.t, 0.04)
-                local x, y, w, h = sw * 0.045 - (1 - lk) * sw * 0.12, sh * 0.32, sw * 0.29, sh * 0.63
+                local x, y, w, h = x0, sh * 0.165, W, sh * 0.795
                 fade(lk)
-                dl:AddRectFilled(V(x, y), V(x + w, y + h), panel, 12)
-                put(dl, sh * 0.038, x + w * 0.05, y + h * 0.03, white, "MỜI NGƯỜI CHƠI", w * 0.9)
+                dl:AddRectFilled(V(x, y), V(x + w, y + h), bar(), 12)
+                put(dl, sh * 0.038, x + w * 0.05, y + h * 0.03, white, "MỜI NGƯỜI CHƠI", w * 0.7)
+                if button(dl, "invclose", "ĐÓNG", x + w * 0.77, y + h * 0.015, w * 0.2, h * 0.085, col32(1, 1, 1, 0.1), white) then MT.inv = false end
                 local list, per = playerList(), 5
                 local pages = math.max(1, math.ceil(#list / per))
                 MT.ppage = math.min(MT.ppage or 0, pages - 1)
@@ -8100,97 +8924,139 @@ local Race = (function()
                     put(dl, sh * 0.03, x + w / 2, by + h * 0.025, grey, (MT.ppage + 1) .. "/" .. pages, w * 0.3, true)
                     if button(dl, "nextp", ">", x + w * 0.73, by, w * 0.22, h * 0.09, col32(1, 1, 1, 0.1), white) then MT.ppage, AN.pt = (MT.ppage + 1) % pages, now end
                 end
-            end
-
-            -- dang tim / dang moi / trong phong: bang ghep tran ben phai (ai da vao, nut huy / bat dau)
-            if info then
-                local u, W = sh * 0.01, sw * 0.3
-                local H = u * 8.8 + #info.rows * u * 9 + (info.info and u * 3.8 or 0) + u * 9.4
-                if H > sh * 0.81 then u = u * sh * 0.81 / H; H = sh * 0.81 end
-                local wk = AN.k(AN.t, 0.05)
-                fade(wk)
-                imgui.SetCursorScreenPos(V(sw - W - sw * 0.035 + (1 - wk) * sw * 0.12, sh * 0.16))
-                waitBody(info, u, W, H)
                 dl:PopClipRect()
                 return
             end
 
-            -- the CHON MAP (ben phai, tren the che do)
-            do
-                local k = AN.k(AN.t, 0.06)
-                local x, y, w, h = sw * 0.665 + (1 - AN.back(AN.t, 0.06)) * sw * 0.14, sh * 0.27, sw * 0.3, sh * 0.24
+            -- the: cot (0/1), hang (0/1/2), rong (1 = nua, 2 = ca hang)
+            local tw, hh = (W - gap) / 2, sh * 0.23
+            local n = 0
+            local function tile(id, title, sub, kind, col, row, span, on)
+                n = n + 1
+                local d = 0.04 + n * 0.04
+                local x, y = x0 + col * (tw + gap), sh * 0.165 + row * (hh + gap)
+                local w, h = span == 2 and W or tw, row == 2 and sh * 0.2 or hh
+                x = x - (1 - AN.k(AN.t, d)) * sw * 0.06
+                fade(AN.k(AN.t, d, 0.25))
+                local clicked, held = hit(id, x, y, w, h)
+                local wide = span == 2
+                local ink = wide and white or navy()
+                local back = wide and col32(0.16, 0.4, 0.68, 0.98) or paper()
+                dl:AddRectFilled(V(x, y), V(x + w, y + h), back, 8)
+                if held then dl:AddRectFilled(V(x, y), V(x + w, y + h), col32(0.2, 0.6, 0.95, 0.25), 8) end
+                if on then dl:AddRect(V(x, y), V(x + w, y + h), yellow(), 8, 15, 5) end
+                local sz = h * 0.48
+                icon(kind, x + w - sz * 1.4, y + h - sz * 1.1, sz, ink, back)
+                put(dl, sh * 0.046, x + sh * 0.025, y + sh * 0.02, ink, title, w * 0.9)
+                if sub then put(dl, sh * 0.027, x + sh * 0.025, y + sh * 0.078, wide and white or navy(), sub, w * (wide and 0.65 or 0.9)) end
+                return clicked and not AN.out
+            end
+            local function pickTrack(kind)
+                if MT.sr then return end
+                MT.tpick, MT.tkind, MT.tpage, MT.shapes = true, kind, 0, nil
+                MT.tlist = kind == "race" and M.raceTracks() or M.driftTracks()
+            end
+            local function trackName(kind) return M.trackFits(kind) and tostring((M.info())) or "NGẪU NHIÊN" end
+            local function page(id) MT.panel, M.wantSettings = false, id end       -- mo trang cai dat chi tiet
+            local function garage()                                                 -- the xanh to: do xe
+                if tile("tune", "TUNE XE", "Chỉnh handling xe đang lái", "house", 0, 2, 2) then MT.panel, M.wantTune = false, true end
+                local x, y = x0 + sh * 0.025 - (1 - AN.k(AN.t, 0.24)) * sw * 0.06, sh * 0.165 + 2 * (hh + gap) + sh * 0.128
+                dl:AddRectFilled(V(x, y), V(x + sh * 0.13, y + sh * 0.052), yellow(), sh * 0.026)
+                put(dl, sh * 0.03, x + sh * 0.065, y + sh * 0.01, navy(), "FREE", sh * 0.11, true)
+            end
+
+            if tab == 1 then
+                if tile("practice", "TẬP DRIFT", nil, "drift", 0, 0, 1) then M.push("practice") end
+                if tile("srsolo", "ĐUA MỘT MÌNH", nil, "flag", 1, 0, 1) then M.push("srsolo") end
+                if tile("trkd", "TRACK DRIFT", trackName("drift"), "road", 0, 1, 1) then pickTrack("drift") end
+                if tile("trkr", "TRACK ĐUA", trackName("race"), "road", 1, 1, 1) then pickTrack("race") end
+                garage()
+            elseif tab == 2 then
+                if m.key == "editor" then MT.pmode, m = 1, MODES[1] end
+                local sel = MT.pmode or 1
+                if tile("m1", MODES[1].name, MODES[1].sub, "tandem", 0, 0, 1, sel == 1) and not info then MT.pmode, MT.ppage = 1, 0 end
+                if tile("m2", MODES[2].name, MODES[2].sub, "flag", 1, 0, 1, sel == 2) and not info then MT.pmode, MT.ppage = 2, 0 end
+                if tile("m3", MODES[3].name, MODES[3].sub, "road", 0, 1, 1, sel == 3) and not info then MT.pmode, MT.ppage = 3, 0 end
+                if tile("invite", "MỜI NGƯỜI CHƠI", nil, "tandem", 1, 1, 1) then MT.inv, AN.t, AN.pt = true, now, now end
+                if not info then
+                    m = mode()
+                    if tile("find", "TÌM TRẬN", m.name, "flag", 0, 2, 2) then
+                        if m.key == "drift" then
+                            if M.ensureTrack("drift") then M.push("find") end
+                        else M.push("srfind", m.key == "highway" and "hw" or nil) end
+                    end
+                end
+            elseif tab == 3 then
+                if tile("editor", "TẠO TRACK", MODES[4].sub, "road", 0, 0, 1) then MT.panel = false; M.push("editor") end
+                if tile("botedit", "MOVIE MAKER", nil, "drift", 1, 0, 1) then MT.panel = false; M.push("botedit") end
+                if tile("fly", "FLY CAM", "Quay phim tự do", "flag", 0, 1, 1) then MT.panel, M.wantFly = false, true end
+                if tile("flyset", "CHỈNH FLY CAM", nil, "drift", 1, 1, 1) then page("flycam") end
+                garage()
+            end
+
+            -- cot phai: Discord / cap nhat, thanh tich, track hien tai, chon map
+            if not info and tab ~= 4 then
+                local k = AN.k(AN.t, 0.1)
+                local x = rx + (1 - k) * sw * 0.08
                 fade(k)
-                local clicked = hit("maps", x, y, w, h)
-                dl:AddRectFilled(V(x, y), V(x + w, y + h), col32(0.1, 0.12, 0.18, 0.95), 10)
-                M.mapSel.peek()
-                local first
-                for _, e in ipairs(M.mapSel.state()) do if not e.city then first = e break end end
-                local img = first and M.mapSel.preview(first)
-                if img then dl:AddImage(img, V(x, y), V(x + w, y + h), V(0, 0.09), V(1, 0.91), col32(1, 1, 1, 1)) end
-                dl:AddRectFilled(V(x, y + h * 0.64), V(x + w, y + h), col32(0, 0, 0, 0.65))
-                put(dl, h * 0.2, x + w / 2, y + h * 0.71, col32(1, 1, 1, 1), "CHỌN MAP", w * 0.9, true)
-                AN.shine(dl, x, y, w, h)
-                dl:AddRect(V(x, y), V(x + w, y + h), col32(cfg.accr, cfg.accg, cfg.accb, 1), 10, 15, 3)
-                if clicked then MT.maps = true end
+                local did = M.discordId()
+                if button(dl, "rdc", did and "DISCORD ✓" or "DISCORD", x, sh * 0.175, rw * 0.49, sh * 0.085,
+                    col32(0.62, 0.32, 0.82, 1), white) then
+                    if did then page("race") else M.dcLogin() end
+                end
+                if button(dl, "rup", newVer and "CẬP NHẬT !" or "CẬP NHẬT", x + rw * 0.51, sh * 0.175, rw * 0.49, sh * 0.085,
+                    bar(), newVer and yellow() or white) then page("update") end
+
+                local st = M.lbStats()
+                dl:AddRectFilled(V(x, sh * 0.275), V(x + rw, sh * 0.34), bar(), 8)
+                put(dl, sh * 0.033, x + rw * 0.05, sh * 0.291, yellow(),
+                    L("THẮNG") .. " " .. ((st.dw or 0) + (st.rw or 0) + (st.hw or 0)), rw * 0.4)
+                put(dl, sh * 0.03, x + rw * 0.58, sh * 0.293, white, L("GIỜ CHƠI") .. " " .. fmtPlaytime(st.playtime), rw * 0.38)
+
+                local cy, chh = sh * 0.36, sh * 0.35
+                dl:AddRectFilled(V(x, cy), V(x + rw, cy + chh), paper(), 10)
+                put(dl, sh * 0.042, x + rw * 0.05, cy + sh * 0.018, navy(), "TRACK HIỆN TẠI", rw * 0.9)
+                local tname, pts, clips = M.info()
+                local kind = M.isRaceTrack() and "race" or "drift"
+                put(dl, sh * 0.055, x + rw / 2, cy + chh * 0.32, navy(), tostring(tname or "-"), rw * 0.9, true)
+                put(dl, sh * 0.028, x + rw / 2, cy + chh * 0.54, navy(),
+                    string.format(L("%d điểm, %d clipping"), pts or 0, clips or 0), rw * 0.9, true)
+                if button(dl, "rtrk", "ĐỔI TRACK", x + rw * 0.45, cy + chh * 0.73, rw * 0.51, chh * 0.21, navy(), white) then pickTrack(kind) end
+                put(dl, sh * 0.027, x + rw * 0.05, cy + chh * 0.8, navy(), kind == "race" and "RACE" or "DRIFT", rw * 0.35)
+
+                if button(dl, "rmap", "CHỌN MAP", x, sh * 0.73, rw, sh * 0.09, col32(0.03, 0.03, 0.04, 0.97), white) then MT.maps = true end
+                dl:AddRect(V(x, sh * 0.73), V(x + rw, sh * 0.82), white, sh * 0.09 * 0.12, 15, 2)
             end
 
-            -- nut BOT EDITOR (ben trai the CHON MAP)
-            fade(1)
-            if button(dl, "botedit", "MOVIE MAKER", sw * 0.465, sh * 0.27, sw * 0.185, sh * 0.09, col32(ar, ag, ab, 1), dark) then
-                MT.panel = false; M.push("botedit")
-            end
-
-            -- nut che do + nut lon (goc duoi phai)
-            local ck, mk = AN.k(AN.t, 0.1), AN.k(AN.t, 0.18)
-            local bw, bx = sw * 0.3, sw * 0.665 + (1 - ck) * sw * 0.12
-            fade(ck)
-            local mh = sh * 0.19
-            local my = sh * 0.54
-            local clicked = hit("pick", bx, my, bw, mh)
-            art(dl, m, bx, my, bw, mh)
-            dl:AddRect(V(bx, my), V(bx + bw, my + mh), col32(1, 1, 1, 0.35), 10, 15, 2)
-            put(dl, mh * 0.2, bx + bw / 2, my + mh * 0.71, white, m.name, bw * 0.92, true)
-            put(dl, mh * 0.14, bx + bw * 0.04, my + mh * 0.07, white, "ĐỔI CHẾ ĐỘ", bw * 0.5)
-            if clicked then MT.picker = true end
-
-            local y, h = sh * 0.755 + (1 - AN.back(AN.t, 0.18)) * sh * 0.14, sh * 0.19
-            bx = sw * 0.665
-            fade(mk)
-            if m.key == "editor" then
-                if button(dl, "main", "MỞ TRÌNH TẠO TRACK", bx, y, bw, h, col32(ar, ag, ab, 1), dark) then
-                    MT.panel = false; M.push("editor")
-                end
-                AN.shine(dl, bx, y, bw, h)
-            else
-                if button(dl, "main", "TÌM TRẬN", bx, y, bw, h, col32(ar, ag, ab, 1), dark) then
-                    if m.key == "drift" then
-                        if M.ensureTrack("drift") then M.push("find") end
-                    else M.push("srfind", m.key == "highway" and "hw" or nil) end
-                end
-                AN.shine(dl, bx, y, bw, h)
-                if m.key == "drift" then
-                end
-                if (m.key == "drift" or m.key == "race") and not MT.sr then
-                    if AN.trackCard(dl, m, bx - sw * 0.2, y - h * 0.95, sw * 0.185, h * 1.35) then
-                        MT.tpick, MT.tkind, MT.tpage, MT.shapes = true, m.key, 0, nil
-                        MT.tlist = m.key == "race" and M.raceTracks() or M.driftTracks()
-                    end
-                end
-                if m.key ~= "highway" then
-                    if button(dl, "solo", m.key == "drift" and "TẬP MỘT MÌNH" or "CHẠY MỘT MÌNH", bx - sw * 0.2, y + h * 0.45, sw * 0.185, h * 0.55, panel, white) then
-                        M.push(m.key == "drift" and "practice" or "srsolo")
-                    end
+            -- thanh goi y duoi cung
+            do
+                local k = AN.k(AN.open, 0.12)
+                local y, h = sh * 0.885 + (1 - k) * sh * 0.12, sh * 0.08
+                fade(k)
+                local items = { { "ĐÓNG", function() AN.out = now end },
+                    { "GỠ KẸT XE", function() M.push("unstuck"); AN.out = now end },
+                    { "TRỢ GIÚP", function() page("help") end },
+                    { "NGÔN NGỮ", function() page("language") end } }
+                local bw = sw * 0.13
+                dl:AddRectFilled(V(x0, y), V(x0 + bw * #items, y + h), bar(), 10)
+                for i, it in ipairs(items) do
+                    local x = x0 + (i - 1) * bw
+                    local clicked, held = hit("foot" .. i, x, y, bw, h)
+                    if held then dl:AddRectFilled(V(x, y), V(x + bw, y + h), col32(1, 1, 1, 0.12), 10) end
+                    put(dl, h * 0.38, x + bw / 2, y + h * 0.3, white, it[1], bw * 0.88, true)
+                    if clicked and not AN.out then it[2]() end
                 end
             end
             dl:PopClipRect()
         end
 
         -- vao tran / co loi moi thi tu dong dong panel de hien khung tran
+        -- vao tran / co loi moi thi tu dong dong panel de hien khung tran
         function MT.panelVisible()
             if not MT.panel then return false end
             local s, r = MT.s, MT.sr
             if (s and s.phase ~= "incoming" and s.phase ~= "invited")
-                or (r and r.phase ~= "lobby" and r.phase ~= "invited") or run or MT.editor then
+                or (r and r.phase ~= "lobby" and r.phase ~= "invited" and r.phase ~= "done") or run or MT.editor then
                 MT.panel, MT.picker = false, false
                 return false
             end
@@ -8210,6 +9076,15 @@ local Race = (function()
         end
     end
 
+    -- hub = panel chinh (gom moi tinh nang)
+    function M.hubOpen() return MT.panel end
+    function M.hubOk()
+        local s, r = MT.s, MT.sr
+        return not ((s and s.phase ~= "incoming" and s.phase ~= "invited")
+            or (r and r.phase ~= "lobby" and r.phase ~= "invited" and r.phase ~= "done") or M.running() or MT.editor)
+    end
+    function M.openHub(tab) if tab then MT.tab = tab end; M.push("menu") end
+    function M.closeHub() MT.panel, MT.picker, MT.maps, MT.tpick, MT.lb, MT.inv = false, false, false, false, false, false end
     function M.showMaps() MT.panel, MT.picker, MT.maps, MT.editor, MT.rs = true, false, true, false, nil end
     function M.clearResult() result, MT.rs = nil, nil end
     function M.register(f)
@@ -8349,7 +9224,7 @@ local Race = (function()
         end
     end
 
-    function M.shutdown() if MT.hudOff then MT.gameHud(true) end; freeze(false); removeCp(); MT.ghostRemove(); MT.botStop(); MT.musicStop() end
+    function M.shutdown() MT.lineClear(); if MT.hudOff then MT.gameHud(true) end; freeze(false); removeCp(); MT.ghostRemove(); MT.botStop(); MT.musicStop() end
     return M
 end)()
 
@@ -9063,6 +9938,11 @@ local MapSel = (function()
             if c.type == 0x10 then clump = c break end
         end
         assert(clump, "file khong phai DFF")
+        -- DFF bi "khoa": kich thuoc struct dau clump bi ghi sai, dat lai 12 thi doc duoc
+        local size = u32(dff, clump.data + 4)
+        if u32(dff, clump.data) == 0x01 and size and size > 12 and size % 65536 == 12 then
+            dff = dff:sub(1, clump.data + 3) .. le32(12) .. dff:sub(clump.data + 8)
+        end
         local st, frames, geos, ext, atomics, names = nil, nil, nil, "", {}, {}
         local function raw(c) return dff:sub(c.pos, c.stop - 1) end
         for _, c in ipairs(chunks(dff, clump.data, clump.stop)) do
@@ -9147,50 +10027,65 @@ local MapSel = (function()
 
     local function decodePng(d, uncompress)
         assert(d:sub(1, 8) == "\137PNG\r\n\26\n", "khong phai PNG")
-        local p, w, h, idat = 9, nil, nil, {}
+        local p, w, h, color, idat, pal, trns = 9, nil, nil, nil, {}, nil, nil
+        local SIZE = { [0] = 1, [2] = 3, [3] = 1, [4] = 2, [6] = 4 }
         while p + 8 <= #d do
             local n, t = be32(d, p), d:sub(p + 4, p + 7)
             if t == "IHDR" then
                 w, h = be32(d, p + 8), be32(d, p + 12)
-                local depth, color, _, _, lace = d:byte(p + 16, p + 20)
-                assert(depth == 8 and color == 6 and lace == 0, "PNG phai la RGBA 8 bit")
+                local depth, ct, _, _, lace = d:byte(p + 16, p + 20)
+                color = ct
+                assert(depth == 8 and SIZE[ct] and lace == 0, "PNG phai la 8 bit, khong interlace")
+            elseif t == "PLTE" then pal = d:sub(p + 8, p + 7 + n)
+            elseif t == "tRNS" then trns = d:sub(p + 8, p + 7 + n)
             elseif t == "IDAT" then idat[#idat + 1] = d:sub(p + 8, p + 7 + n)
             elseif t == "IEND" then break end
             p = p + 12 + n
         end
-        local z, row = table.concat(idat), w * 4
+        assert(w and w <= 4096 and h <= 4096, "PNG qua lon hoac hong")
+        local bpp = SIZE[color]
+        local z, row = table.concat(idat), w * bpp
         local raw = ffi.new("uint8_t[?]", (row + 1) * h)
         local len = ffi.new("unsigned long[1]", (row + 1) * h)
         assert(uncompress(raw, len, z, #z) == 0, "giai nen loi")
-        local out = ffi.new("uint8_t[?]", row * h)
+        local px = ffi.new("uint8_t[?]", row * h)
         for y = 0, h - 1 do
             local src, dst = y * (row + 1), y * row
-            local filter = raw[src]
-            -- tach vong lap theo kieu loc: nhanh hon nhieu so voi kiem tra tung byte
-            local s0 = src + 1
-            if filter == 1 then
-                for x = 0, 3 do out[dst + x] = raw[s0 + x] end
-                for x = 4, row - 1 do out[dst + x] = (raw[s0 + x] + out[dst + x - 4]) % 256 end
-            elseif filter == 2 and y > 0 then
-                for x = 0, row - 1 do out[dst + x] = (raw[s0 + x] + out[dst + x - row]) % 256 end
-            elseif filter == 3 then
-                for x = 0, row - 1 do
-                    local a = x >= 4 and out[dst + x - 4] or 0
-                    local b = y > 0 and out[dst + x - row] or 0
-                    out[dst + x] = (raw[s0 + x] + math.floor((a + b) / 2)) % 256
-                end
-            elseif filter == 4 then
-                for x = 0, row - 1 do
-                    local a = x >= 4 and out[dst + x - 4] or 0
-                    local b = y > 0 and out[dst + x - row] or 0
-                    local c = (x >= 4 and y > 0) and out[dst + x - row - 4] or 0
-                    local q = a + b - c
-                    local pa, pb, pc = math.abs(q - a), math.abs(q - b), math.abs(q - c)
-                    out[dst + x] = (raw[s0 + x] + ((pa <= pb and pa <= pc) and a or (pb <= pc and b or c))) % 256
-                end
+            local filter, s0 = raw[src], y * (row + 1) + 1
+            if filter == 0 then
+                ffi.copy(px + dst, raw + s0, row)
             else
-                ffi.copy(out + dst, raw + s0, row)
+                for x = 0, row - 1 do
+                    local a = x >= bpp and px[dst + x - bpp] or 0
+                    local b = y > 0 and px[dst + x - row] or 0
+                    local add
+                    if filter == 1 then add = a
+                    elseif filter == 2 then add = b
+                    elseif filter == 3 then add = math.floor((a + b) / 2)
+                    else
+                        local c = (x >= bpp and y > 0) and px[dst + x - row - bpp] or 0
+                        local q = a + b - c
+                        local pa, pb, pc = math.abs(q - a), math.abs(q - b), math.abs(q - c)
+                        add = (pa <= pb and pa <= pc) and a or (pb <= pc and b or c)
+                    end
+                    px[dst + x] = (raw[s0 + x] + add) % 256
+                end
             end
+        end
+        if color == 6 then return px, w, h end
+        local out = ffi.new("uint8_t[?]", w * h * 4)
+        for i = 0, w * h - 1 do
+            local o, q = i * 4, i * bpp
+            local r, g, b, a = 0, 0, 0, 255
+            if color == 2 then r, g, b = px[q], px[q + 1], px[q + 2]
+            elseif color == 0 then r = px[q]; g, b = r, r
+            elseif color == 4 then r = px[q]; g, b, a = r, r, px[q + 1]
+            else
+                local k = px[q]
+                r, g, b = (pal or ""):byte(k * 3 + 1, k * 3 + 3)
+                a = trns and trns:byte(k + 1) or 255
+            end
+            out[o], out[o + 1], out[o + 2], out[o + 3] = r or 0, g or 0, b or 0, a
         end
         return out, w, h
     end
@@ -9482,7 +10377,9 @@ local MapSel = (function()
                 local data = f:read("*a")
                 f:close()
                 step("PNG " .. name)
-                add(name, decodePng(data, uncompress))
+                local ok, px, w, h = pcall(decodePng, data, uncompress)
+                if ok then add(name, px, w, h)
+                else say("Bo qua anh " .. name .. ".png: " .. tostring(px):sub(-60)) end
             else
                 say("Thieu " .. name .. ".png")
             end
@@ -9526,15 +10423,24 @@ local MapSel = (function()
 
         -- moi model trong COL co the la 1 file DFF rieng (ebisuland1, ebisuland2...)
         local parts, missing, seen = {}, {}, {}
+        local files = {}                          -- ten thuong -> ten file that
+        for _, e in ipairs(list(DIR)) do
+            local n = e:match("^(.+)%.[dD][fF][fF]$")
+            if n then files[n:lower()] = n end
+        end
+        local function take(d, fileName)
+            seen[d] = true
+            local ok, split = pcall(splitDff, d)
+            if not ok then say("File " .. fileName .. ".dff loi: " .. tostring(split):sub(-60)) return end
+            for _, part in ipairs(split) do
+                if #split == 1 then part.name = fileName end
+                parts[#parts + 1] = part
+            end
+        end
         for _, e in ipairs(cols) do
-            local d = readAny(DIR, e.name, "dff") or readAny(DIR, e.name:lower(), "dff")
-            if d then
-                seen[d] = true
-                local split = splitDff(d)
-                for _, part in ipairs(split) do
-                    if #split == 1 then part.name = e.name end
-                    parts[#parts + 1] = part
-                end
+            local real = files[e.name:lower()]
+            local d = real and readAny(DIR, real, "dff")
+            if d then take(d, e.name)
             else
                 missing[#missing + 1] = e.name
             end
@@ -9543,12 +10449,25 @@ local MapSel = (function()
         if dff and not seen[dff] and (#parts == 0 or #missing > 0) then
             for _, part in ipairs(splitDff(dff)) do parts[#parts + 1] = part end
         end
+        -- ten file khong khop COL: nap moi file .dff trong thu muc (tru LOD)
+        if #parts == 0 then
+            local sorted = {}
+            for low, n in pairs(files) do if not low:match("^lod") then sorted[#sorted + 1] = n end end
+            table.sort(sorted)
+            for _, n in ipairs(sorted) do
+                local d = readAny(DIR, n, "dff")
+                if d then take(d, n) end
+            end
+            missing = {}
+        end
         if #parts == 0 then
             say("Khong thay file .dff nao trong " .. DIR)
             return nil   -- chua goi ham game nao, sua file roi thu lai duoc
         end
         step(string.format("DFF %d manh, COL %d model", #parts, #cols))
         if #missing > 0 then say("Thieu DFF: " .. table.concat(missing, ", "):sub(1, 90)) end
+        if #cols == 0 then say("Map khong co file .col: xe se roi xuyen qua duong") end
+        m.touched = true                  -- tu day goi ham cua game: loi thi phai khoi dong lai
         lib = ffi.C.dlopen("libGTASA.so", 1)
         assert(lib ~= nil, "khong mo duoc libGTASA.so")
         if not growModels(#parts) then say("Het model trong, thoat game roi chon map nay truoc") return nil end
@@ -9609,10 +10528,25 @@ local MapSel = (function()
 
     -- ---------- danh sach map ----------
     local function readIpl(dir, file, pos)
+        local ide = {}    -- map goc dat ten "cheeseburger" trong IPL: lay ten that theo ID tu file .ide
+        local ok, lfs = pcall(require, "lfs")
+        if ok and lfs then
+            pcall(function()
+                for e in lfs.dir(dir) do
+                    if e:lower():match("%.ide$") then
+                        for l in io.lines(dir .. e) do
+                            local id, n = l:match("^%s*(%d+)%s*,%s*([^,%s]+)%s*,")
+                            if id then ide[id] = n end
+                        end
+                    end
+                end
+            end)
+        end
         local port = {}   -- Road Atlanta: moi manh deu ten "cheeseburger", chi khac ID
         for line in io.lines(dir .. file) do
-            local id, n, x, y, z = line:match("^%s*(%d+)%s*,%s*([%w_]+)%s*,%s*%-?%d+%s*,%s*([%-%d%.]+)%s*,%s*([%-%d%.]+)%s*,%s*([%-%d%.]+)")
+            local id, n, x, y, z = line:match("^%s*(%d+)%s*,%s*([^,]-)%s*,%s*%-?%d+%s*,%s*([%-%d%.]+)%s*,%s*([%-%d%.]+)%s*,%s*([%-%d%.]+)")
             x, y, z = tonumber(x), tonumber(y), tonumber(z)
+            if n and n:lower() == "cheeseburger" and ide[id] then n = ide[id] end
             if n and x and y and z then
                 if n:lower() == "cheeseburger" then
                     port[#port + 1] = { x, y, z, id = tonumber(id) }
@@ -9781,16 +10715,18 @@ local MapSel = (function()
         end
         for _, id in ipairs(list(ROOT)) do
             local dir = ROOT .. id .. "/"
-            local col, ipl
+            local col, ipl, dffName
             for _, e in ipairs(list(dir)) do
+                dffName = dffName or e:match("^(.+)%.[dD][fF][fF]$")
                 col = col or e:match("^(.+)%.[cC][oO][lL]$")
                 if e:lower():match("%.ipl$") then ipl = e end
             end
             local r = remote[id]
-            if not IS_CITY[id] and ((col and ipl and (not r or installed(r.files))) or r) then
+            if not IS_CITY[id] and (((col or dffName) and (not r or installed(r.files))) or r) then
                 local m = old[id] or { id = id, dir = dir, pieces = {}, pos = {} }
-                m.base = col
-                m.ready = col ~= nil and ipl ~= nil and (not r or installed(r.files))
+                m.base = col or dffName
+                m.noIpl = ipl == nil
+                m.ready = m.base ~= nil and (not r or installed(r.files))
                 m.total = r and r.total
                 if not m.tex then m.tex = nil end
                 m.name = id
@@ -9837,14 +10773,31 @@ local MapSel = (function()
             say(tx("Memuat ", "Loading ", "Đang nạp ", "Nilo-load ang ") .. m.name .. "...")
             wait(100)
             local ran, res = pcall(loadMap, m)
-            if not ran then broken = true say("Loi: " .. tostring(res)) return end
+            if not ran then broken = m.touched or false step("LOI " .. tostring(res)) say("Loi: " .. tostring(res)) return end
             if not res then return end
         end
         remove()
         local make = createObjectNoOffset or createObject
         local home = {}                      -- vi tri goc cua tung manh, de dung lai neu bi tong roi
+        local origin                         -- dung khi map khong co IPL: pos.txt, khong co thi tren troi
+        if m.noIpl then
+            local f = io.open(m.dir .. "pos.txt", "r")
+            if f then
+                local x, y, z = f:read("*a"):match("(%-?[%d%.]+)[%s,]+(%-?[%d%.]+)[%s,]+(%-?[%d%.]+)")
+                f:close()
+                if tonumber(x) and tonumber(y) and tonumber(z) then origin = { tonumber(x), tonumber(y), tonumber(z) } end
+            end
+            origin = origin or { 0, 0, 600 }
+        end
         for _, p in ipairs(m.pieces) do
             local pos = m.pos[p.name]
+            if not pos and origin then
+                pos = { origin[1], origin[2], origin[3] }
+                m.pos[p.name] = pos
+            elseif not pos and #m.pieces == 1 then
+                pos = anchor(m)
+                m.pos[p.name] = pos
+            end
             if pos then
                 local o = make(p.model, pos[1], pos[2], pos[3])
                 objs[#objs + 1] = o
@@ -9852,6 +10805,7 @@ local MapSel = (function()
                 if type(setObjectDynamic) == "function" then pcall(setObjectDynamic, o, false) end
             else
                 step("Khong co toa do cho " .. p.name)
+                say("IPL khong co toa do cho '" .. p.name .. "'")
             end
         end
         current = m
@@ -10061,6 +11015,174 @@ local MapSel = (function()
         remove()
         local c = CITY_SPOT[m.city]
         go(c[1], c[2], c[3])
+        Race.resetGround()
+    end
+
+    -- JPG: dung bo giai ma cua Android (11 tro len)
+    local function decodeJpg(d)
+        pcall(ffi.cdef, [[
+            int AImageDecoder_createFromBuffer(const void* buf, size_t len, void** out);
+            int AImageDecoder_setAndroidBitmapFormat(void* dec, int32_t format);
+            const void* AImageDecoder_getHeaderInfo(const void* dec);
+            int32_t AImageDecoderHeaderInfo_getWidth(const void* info);
+            int32_t AImageDecoderHeaderInfo_getHeight(const void* info);
+            size_t AImageDecoder_getMinimumStride(void* dec);
+            int AImageDecoder_decodeImage(void* dec, void* pixels, size_t stride, size_t size);
+            void AImageDecoder_delete(void* dec);
+        ]])
+        local j = ffi.load("libjnigraphics.so")
+        local box = ffi.new("void*[1]")
+        assert(j.AImageDecoder_createFromBuffer(d, #d, box) == 0, "JPG loi")
+        local dec = box[0]
+        j.AImageDecoder_setAndroidBitmapFormat(dec, 1)
+        local info = j.AImageDecoder_getHeaderInfo(dec)
+        local w, h = j.AImageDecoderHeaderInfo_getWidth(info), j.AImageDecoderHeaderInfo_getHeight(info)
+        local stride = tonumber(j.AImageDecoder_getMinimumStride(dec))
+        local out = ffi.new("uint8_t[?]", stride * h)
+        local res = j.AImageDecoder_decodeImage(dec, out, stride, stride * h)
+        j.AImageDecoder_delete(dec)
+        assert(res == 0 and stride == w * 4, "JPG loi")
+        return out, w, h
+    end
+
+    -- RwTexture tu file png / jpg, dung cho bong do tren mat duong (kieu den xe: cong sang)
+    function M.gameTexture(path, name)
+        local d
+        if path then
+            local f = io.open(path, "rb")
+            if not f then return nil end
+            d = f:read("*a")
+            f:close()
+        end
+        if not lib then lib = ffi.C.dlopen("libGTASA.so", 1) end
+        local px, w, h
+        if not d then               -- khong co file anh: tam trang tron
+            w, h = 4, 16
+            px = ffi.new("uint8_t[?]", w * h * 4)
+            ffi.fill(px, w * h * 4, 255)
+        elseif d:sub(2, 4) == "PNG" then
+            pcall(ffi.cdef, "int uncompress(uint8_t* dest, unsigned long* destLen, const char* source, unsigned long sourceLen);")
+            local zlib = ffi.C.dlopen("libz.so", 1)
+            local un = ffi.cast("int(*)(uint8_t*, unsigned long*, const char*, unsigned long)", ffi.C.dlsym(zlib, "uncompress"))
+            px, w, h = decodePng(d, un)
+        else px, w, h = decodeJpg(d) end
+        px, w, h = fitTexture(px, w, h)
+        for i = 0, name and -1 or w * h - 1 do  -- cong sang: phan trong suot phai thanh mau den
+            local o = i * 4
+            local a = px[o + 3] / 255
+            px[o], px[o + 1], px[o + 2] = px[o] * a, px[o + 1] * a, px[o + 2] * a
+        end
+        local newRas = fn("_Z14RwRasterCreateiiii", "void*(*)(int, int, int, int)")
+        local lock   = fn("_Z12RwRasterLockP8RwRasterhi", "uint8_t*(*)(void*, uint8_t, int)")
+        local unlock = fn("_Z14RwRasterUnlockP8RwRaster", "void*(*)(void*)")
+        local newTex = fn("_Z15RwTextureCreateP8RwRaster", "void*(*)(void*)")
+        local ras = newRas(w, h, 32, 0x0504)
+        assert(ras ~= nil, "khong tao duoc raster")
+        local dst = lock(ras, 0, 1)
+        assert(dst ~= nil, "khong lock duoc raster")
+        local stride = ffi.cast("int32_t*", ras)[6]
+        if stride < w * 4 or stride > w * 16 then stride = w * 4 end
+        for y = 0, h - 1 do ffi.copy(dst + y * stride, px + y * w * 4, w * 4) end
+        unlock(ras)
+        local tex = newTex(ras)
+        assert(tex ~= nil, "khong tao duoc texture")
+        local t = ffi.cast("uint8_t*", tex)
+        if name then ffi.fill(t + 16, 64); ffi.copy(t + 16, name, math.min(#name, 31)) end
+        ffi.cast("uint32_t*", t + 80)[0] = 0x3302     -- loc muot, kep mep
+        return tex
+    end
+    function M.shadowFn()
+        if not lib then lib = ffi.C.dlopen("libGTASA.so", 1) end
+        return fn("_ZN8CShadows25StoreShadowToBeRenderedEhP9RwTextureP7CVectorffffshhhfbfP15CRealTimeShadowb",
+            "void(*)(uint8_t, void*, float*, float, float, float, float, short, uint8_t, uint8_t, uint8_t, float, bool, float, void*, bool)")
+    end
+
+    -- DFF tu tao: 1 tam phang rong w, dai len, dan anh "gfline" (dai = truc Y)
+    local function lineDff(w, len)
+        local f1 = ffi.new("float[1]")
+        local function fl(...)
+            local out = {}
+            for i, v in ipairs({ ... }) do f1[0] = v; out[i] = ffi.string(f1, 4) end
+            return table.concat(out)
+        end
+        local function u16(v) return string.char(v % 256, math.floor(v / 256) % 256) end
+        local function chunk(id, body) return le32(id) .. le32(#body) .. le32(0x1803FFFF) .. body end
+        local function str(v) return chunk(0x02, v .. string.rep("\0", 4 - #v % 4)) end
+        local x, y, white = w / 2, len / 2, string.rep("\255", 4)
+        local geo = le32(0x0001004E) .. le32(2) .. le32(4) .. le32(1)
+            .. string.rep(white, 4)                                  -- mau dinh (khong bi toi)
+            .. fl(0, 0, 1, 0, 1, 1, 0, 1)                            -- uv
+            .. u16(1) .. u16(0) .. u16(0) .. u16(2)                  -- 2 tam giac, mat huong len
+            .. u16(2) .. u16(0) .. u16(0) .. u16(3)
+            .. fl(0, 0, 0, math.sqrt(x * x + y * y)) .. le32(1) .. le32(0)
+            .. fl(-x, -y, 0, x, -y, 0, x, y, 0, -x, y, 0)
+        local texture = chunk(0x06, chunk(0x01, le32(0x3302)) .. str("gfline") .. str("") .. chunk(0x03, ""))
+        local material = chunk(0x07, chunk(0x01, le32(0) .. white .. le32(0) .. le32(1) .. fl(1, 1, 1))
+            .. texture .. chunk(0x03, ""))
+        local mats = chunk(0x08, chunk(0x01, le32(1) .. le32(0xFFFFFFFF)) .. material)
+        local mesh = chunk(0x50E, le32(0) .. le32(1) .. le32(6) .. le32(6) .. le32(0)
+            .. le32(0) .. le32(1) .. le32(2) .. le32(0) .. le32(2) .. le32(3))
+        local geometry = chunk(0x0F, chunk(0x01, geo) .. mats .. chunk(0x03, mesh))
+        local frames = chunk(0x0E, chunk(0x01, le32(1) .. fl(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+            .. le32(0xFFFFFFFF) .. le32(0)) .. chunk(0x03, ""))
+        return chunk(0x10, chunk(0x01, le32(1) .. le32(0) .. le32(0)) .. frames
+            .. chunk(0x1A, chunk(0x01, le32(1)) .. geometry)
+            .. chunk(0x14, chunk(0x01, le32(0) .. le32(0) .. le32(5) .. le32(0)) .. chunk(0x03, ""))
+            .. chunk(0x03, ""))
+    end
+
+    local lineModels, lineCount, lineDict = {}, 0, nil
+    function M.lineLog(t)
+        local f = io.open(getWorkingDirectory() .. "/gforce_line.log", "a")
+        if f then f:write(os.date("%H:%M:%S ") .. tostring(t) .. "\n"); f:close() end
+    end
+    -- moi be rong dung 1 model muon (toi da 6), nap 1 lan
+    function M.lineModel(w, texPath)
+        local key = math.floor(w * 10 + 0.5)
+        if lineModels[key] then return lineModels[key] end
+        if lineCount >= 6 then
+            local best, bd
+            for k, id in pairs(lineModels) do
+                if not bd or math.abs(k - key) < bd then best, bd = id, math.abs(k - key) end
+            end
+            return best
+        end
+        M.lineLog("1 mo libGTASA")
+        if not lib then lib = ffi.C.dlopen("libGTASA.so", 1) end
+        assert(growModels(1), "het model trong")
+        M.lineLog("2 tao texture " .. tostring(texPath))
+        if not lineDict then
+            local ok, tex = pcall(M.gameTexture, texPath, "gfline")
+            if not ok or not tex then
+                print("[G-FORCE] line texture: " .. tostring(tex))
+                tex = M.gameTexture(nil, "gfline")      -- anh hong: van dung line trang
+            end
+            lineDict = fn("_Z21RwTexDictionaryCreatev", "void*(*)(void)")()
+            fn("_Z25RwTexDictionaryAddTextureP15RwTexDictionaryP9RwTexture", "void*(*)(void*, void*)")(lineDict, tex)
+        end
+        M.lineLog("3 tao DFF")
+        local data = lineDff(key / 10, 2)
+        local buf = ffi.new("uint8_t[?]", #data)
+        ffi.copy(buf, data, #data)
+        local mem = ffi.new("GfRwMemory")
+        mem.start, mem.length = buf, #data
+        keep[#keep + 1] = { buf, mem }
+        used = used + 1
+        local model = MODELS[used]
+        M.lineLog("4 request model " .. model)
+        requestModel(model)
+        loadAllModelsNow()
+        M.lineLog("5 nap DFF vao model")
+        fn("_ZN9CTxdStore14PushCurrentTxdEv", "void(*)(void)")()
+        fn("_Z25RwTexDictionarySetCurrentP15RwTexDictionary", "void*(*)(void*)")(lineDict)
+        local s = fn("_Z12RwStreamOpen12RwStreamType18RwStreamAccessTypePKv", "void*(*)(int, int, const void*)")(3, 1, mem)
+        local ok = s ~= nil and fn("_ZN11CFileLoader14LoadAtomicFileEP8RwStreamj", "bool(*)(void*, unsigned int)")(s, model)
+        if s ~= nil then fn("_Z13RwStreamCloseP8RwStreamPv", "int(*)(void*, void*)")(s, nil) end
+        fn("_ZN9CTxdStore13PopCurrentTxdEv", "void(*)(void)")()
+        M.lineLog("6 ket qua nap " .. tostring(ok))
+        assert(ok, "game khong nhan model line")
+        lineModels[key], lineCount = model, lineCount + 1
+        return model
     end
 
     local function printPos()
@@ -10179,6 +11301,15 @@ local MapSel = (function()
         local function col(r, g, b, al) return imgui.ColorConvertFloat4ToU32(imgui.ImVec4(r, g, b, al * a)) end
         dl:AddRectFilled(V(0, 0), V(sw, sh), col(0.04, 0.05, 0.08, 1))
         local img = M.preview(L.m)
+        if L.long then      -- trinh chieu hinh intro, doi moi 1.6 s
+            local shots = { 1, 2, 3, 4, 5, 6 }
+            local have = {}
+            for _, n in ipairs(shots) do
+                local t = Race.art("intro_screen/bg/" .. n)
+                if t then have[#have + 1] = t end
+            end
+            if #have > 0 then img = have[math.floor((now - L.t0) / 1.6) % #have + 1] end
+        end
         if img then
             local r = (sw / sh) / (16 / 9)     -- phu kin man hinh, khong meo
             local u, v = r < 1 and (1 - r) / 2 or 0, r > 1 and (1 - 1 / r) / 2 or 0
@@ -10188,8 +11319,9 @@ local MapSel = (function()
         dl:AddTextFontPtr(imgui.GetFont(), sh * 0.065, V(sw * 0.05, sh * 0.835), col(1, 1, 1, 1), I18N.strip(L.m.name))
         local bx, bw, by = sw * 0.05, sw * 0.9, sh * 0.935
         dl:AddRectFilled(V(bx, by), V(bx + bw, by + sh * 0.01), col(1, 1, 1, 0.18))
-        local x = L.done and 0 or (now * 0.6 % 1) * 0.75
-        dl:AddRectFilled(V(bx + bw * x, by), V(bx + bw * (L.done and 1 or x + 0.25), by + sh * 0.01), col(cfg.accr, cfg.accg, cfg.accb, 1))
+        local k = L.done and 1 or math.min(0.97, (now - L.t0) / (L.long and 5 or 2))
+        dl:AddRectFilled(V(bx, by), V(bx + bw * k, by + sh * 0.01), col(cfg.accr, cfg.accg, cfg.accb, 1))
+        dl:AddTextFontPtr(imgui.GetFont(), sh * 0.04, V(sw * 0.89, sh * 0.85), col(1, 1, 1, 1), string.format("%d%%", k * 100))
     end
 
     -- roi khoi vung map, hoac ngap nuoc va ket qua 2.5 giay
@@ -10246,7 +11378,22 @@ local MapSel = (function()
                     pending = nil
                     local ran, err = pcall(job[1], job[2])
                     if not ran then say("Loi: " .. tostring(err)) end
+                    if ran and loading and loading.long and current then
+                        -- giu xe them de map va va cham nap on dinh
+                        local car = isCharInAnyCar(PLAYER_PED) and storeCarCharIsInNoSave(PLAYER_PED)
+                        local function hold(on)
+                            if car and doesVehicleExist(car) then freezeCarPosition(car, on)
+                            else freezeCharPosition(PLAYER_PED, on) end
+                        end
+                        hold(true)
+                        local x, y = getCharCoordinates(PLAYER_PED)
+                        pcall(requestCollision, x, y)
+                        while ticks() - loading.t0 < 5 do wait(100) end
+                        hold(false)
+                        Race.resetGround()
+                    end
                     if loading then loading.done = ticks() end
+                    if ran and job[3] and current == job[2] then job[3]() end   -- map da dat xong moi chay tiep
                 end
             end
         end)
@@ -10265,12 +11412,8 @@ local MapSel = (function()
         if what == "tp" then
             if loading or pending then return end
             m.way = way
-            loading = { m = m, t0 = ticks() }
-            local job = m.city and goCity or goTrack
-            pending = { after and function(x)
-                job(x)
-                if current == x then after() end    -- map da dat xong moi chay tiep
-            end or job, m }
+            loading = { m = m, t0 = ticks(), long = true }
+            pending = { m.city and goCity or goTrack, m, after }
         elseif what == "download" then network(downloadMap, m)
         elseif what == "refresh" then network(refresh) end
     end
@@ -10278,8 +11421,9 @@ local MapSel = (function()
     -- track trung ten folder map custom (vd "tenfolder" hoac "tenfolder_2") thi nap map do
     function M.forTrack(name, after)     -- true = map chua san sang, cho da
         scan()
-        local full = tostring(name):lower()
-        local short = full:gsub("_%d+$", "")
+        local bound = Race.trackMap(name)        -- dong "M <map>" trong file track
+        local full = tostring(bound or name):lower()
+        local short = bound and full or full:gsub("_%d+$", "")
         local found
         for _, m in ipairs(maps) do
             if not m.city then
@@ -10336,6 +11480,848 @@ Intro.wall = {
     end,
 }
 
+-- ===================== Tune handling (bang rieng ben phai) =====================
+-- gan vao hud.tune de khong ton them local / upvalue cua LuaJIT
+hud.tune = (function()
+local M = {}
+local okFfi, ffi = pcall(require, "ffi")
+if not okFfi then
+    local function no() return false end
+    M.init, M.update, M.shutdown, M.register, M.open, M.close, M.isOpen, M.hit, M.lock = no, no, no, no, no, no, no, no, no
+    return M
+end
+
+-- ten theo thu tu ID, EN, VI, FIL
+local function T(t)
+    local s = t[I18N.cur()] or t[2]
+    if not I18N.vn then s = I18N.strip(s) end
+    return s
+end
+
+-- { khoa, ten, offset handling, kieu (x = nhan, set = gia tri, add = cong them), min, max, nhom }
+local P = {
+    { "accel", { "Akselerasi", "Acceleration", "Gia tốc", "Arangkada" }, 0x7C, "x", 0.5, 8, 1 },
+    { "vmax", { "Kecepatan maks", "Top speed", "Tốc độ tối đa", "Top speed" }, 0x84, "x", 0.6, 2, 1 },
+    { "brake", { "Daya rem", "Brake force", "Lực phanh", "Lakas ng preno" }, 0x94, "x", 0.3, 4, 1 },
+    { "lock", { "Sudut setir (derajat)", "Steering lock (deg)", "Góc lái (độ)", "Anggulo ng manibela" }, 0xA0, "set", 20, 75, 2 },
+    { "grip", { "Cengkeraman", "Grip", "Độ bám", "Kapit" }, 0x28, "x", 0.4, 3, 2 },
+    { "loss", { "Cengkeraman saat selip", "Grip while sliding", "Bám khi trượt", "Kapit habang dumudulas" }, 0xA4, "x", 0.4, 1.8, 2 },
+    { "bias", { "Grip depan/belakang (+ depan)", "Grip bias (+ front)", "Bám trước/sau (+ = trước)", "Kapit harap/likod (+ harap)" }, 0xA8, "add", -0.25, 0.25, 2 },
+    { "mass", { "Massa", "Mass", "Khối lượng", "Bigat" }, 0x04, "x", 0.3, 3, 3 },
+    { "turn", { "Inersia putar", "Turn inertia", "Quán tính xoay", "Inertia sa pagliko" }, 0x0C, "x", 0.3, 3, 3 },
+    { "force", { "Kekakuan per", "Spring stiffness", "Độ cứng lò xo", "Tigas ng spring" }, 0xAC, "x", 0.3, 4, 3 },
+    { "damp", { "Peredam", "Damping", "Giảm chấn", "Damping" }, 0xB0, "x", 0.3, 4, 3 },
+    { "low", { "Tinggi (- angkat, + turun)", "Height (- lift, + lower)", "Hạ gầm (- nâng, + hạ)", "Taas (- angat, + baba)" }, 0xBC, "add", -0.2, 0.15, 3 },
+    { "inertia", { "Inersia mesin (kecil = cepat)", "Engine inertia (low = revs fast)", "Quán tính động cơ (thấp = lên tua nhanh)", "Inertia ng makina (mababa = mabilis)" }, 0x80, "x", 0.2, 3, 1 },
+    { "bbias", { "Rem depan/belakang (+ depan)", "Brake bias (+ front)", "Phanh trước/sau (+ = trước)", "Preno harap/likod (+ harap)" }, 0x98, "add", -0.4, 0.4, 2 },
+    { "comy", { "Titik berat (+ ke depan)", "Center of mass (+ forward)", "Trọng tâm (+ = về trước)", "Sentro ng bigat (+ harap)" }, 0x18, "add", -0.5, 0.5, 3 },
+    { "comz", { "Titik berat (+ lebih tinggi)", "Center of mass (+ higher)", "Trọng tâm (+ = cao lên)", "Sentro ng bigat (+ taas)" }, 0x1C, "add", -0.4, 0.3, 3 },
+    { "sbias", { "Suspensi depan/belakang", "Suspension bias (+ front)", "Treo trước/sau (+ = trước cứng)", "Suspension harap/likod" }, 0xC0, "add", -0.25, 0.25, 3 },
+    { "dive", { "Anti menukik saat rem", "Anti-dive", "Chống chúi đầu khi phanh", "Anti-dive" }, 0xC4, "x", 0, 3, 3 },
+    { "damage", { "Kerusakan tabrakan (0 = kebal)", "Crash damage (0 = none)", "Sát thương va chạm (0 = không hỏng)", "Sira sa banggaan (0 = wala)" }, 0xC8, "x", 0, 2, 3 },
+}
+local CLAMP = { bias = true, bbias = true, sbias = true }
+local GROUPS = {
+    { "MESIN", "ENGINE", "ĐỘNG CƠ", "MAKINA" },
+    { "SETIR", "HANDLING", "LÁI, BÁM", "MANIBELA" },
+    { "SASIS", "CHASSIS", "KHUNG GẦM", "CHASSIS" },
+}
+local mgr
+local function f32(a) return ffi.cast("float*", a)[0] end
+local cfgPath = getWorkingDirectory() .. "/gforce_tune3.cfg"
+local saved, slider = {}, {}
+local sym = {}
+local car, model, hand, carPtr, massAddr, comAddr
+local needSusp, needGears = false, false
+local driveOrig = {}
+local original = {}
+local blocked = false
+local timer = { state = "idle", start = 0, last = nil }
+local function active() return cfg.tune_on and not blocked end
+
+local function load()
+    local f = io.open(cfgPath, "r"); if not f then return end
+    for line in f:lines() do
+        local k, v = line:match("^([^=]+)=(%-?[%d%.]+)$")
+        if k then saved[k] = tonumber(v) end
+    end
+    f:close()
+end
+local function save()
+    local f = io.open(cfgPath, "w"); if not f then return end
+    for k, v in pairs(saved) do f:write(k, "=", v, "\n") end
+    f:close()
+end
+
+local function F(a) return ffi.cast("float*", a) end
+local base = {}          -- gia tri nen cua tung xe: handling goc + file handling dang chon
+local HL = { ids = nil, files = {}, raw = {}, drive = nil, msg = "" }
+local function default(p) return p[4] == "x" and 1 or p[4] == "add" and 0 or base[hand][p[3]] end
+
+-- ---------- doc handling.cfg (doi duoc khi dang trong game) ----------
+-- gforce_handling/gforce.cfg = handling GForce, gforce_handling/mine.cfg = handling cua nguoi choi
+local function hdir() return Asset.root("gforce_handling") .. "gforce_handling/" end
+local function profile() return saved.profile == 2 and 2 or 1 end
+local function key(k) return (profile() == 2 and "gf" or "") .. model .. ":" .. k end
+local function readCfg(path)
+    local f = io.open(path, "r"); if not f then return nil end
+    local list = {}
+    for line in f:lines() do
+        local t = {}
+        for w in line:gmatch("%S+") do t[#t + 1] = w end
+        -- chi dong xe hoi: ten (hoac id model) + it nhat 32 gia tri
+        if #t >= 33 and t[1]:match("^[%w_]+$") then list[t[1]:upper()] = t end
+    end
+    f:close()
+    return list
+end
+local function loadIds()
+    local wd = getWorkingDirectory()
+    local paths = { hdir() .. "vehicles.ide", wd .. "/../data/vehicles.ide", wd .. "/../files/data/vehicles.ide",
+        "/storage/emulated/0/Android/data/com.rockstargames.gtasa/files/data/vehicles.ide" }
+    for _, path in ipairs(paths) do
+        local f = io.open(path, "r")
+        if f then
+            HL.ids = {}
+            for line in f:lines() do
+                local id, name = line:match("^%s*(%d+)%s*,[^,]*,[^,]*,[^,]*,%s*([%w_]+)")
+                if id then HL.ids[tonumber(id)] = name:upper() end
+            end
+            f:close()
+            return
+        end
+    end
+end
+local function loadFiles()
+    HL.files = { mine = readCfg(hdir() .. "mine.cfg"), gf = readCfg(hdir() .. "gforce.cfg") }
+    loadIds()
+end
+local function rowOf(list)
+    if not list then return nil end
+    return list[tostring(model)] or (HL.ids and HL.ids[model] and list[HL.ids[model]])
+end
+local function num(row, i) return row and tonumber(row[i + 1]) end
+
+-- { offset trong bo nho, cot trong handling.cfg }: ghi thang
+local DIRECT = { { 0x04, 1 }, { 0x0C, 2 }, { 0x10, 3 }, { 0x14, 4 }, { 0x18, 5 }, { 0x1C, 6 }, { 0x28, 8 }, { 0xA4, 9 }, { 0xA8, 10 },
+    { 0x80, 14 }, { 0x98, 18 }, { 0xA0, 20 }, { 0xAC, 21 }, { 0xB0, 22 }, { 0xB4, 23 }, { 0xB8, 24 }, { 0xBC, 25 },
+    { 0xC0, 26 }, { 0xC4, 27 } }
+local EXTRA = { 0x84, 0x88, 0x8C, 0x7C, 0x94, 0xC8 }     -- phai doi don vi
+
+-- nho gia tri goc cua moi o se ghi (de tra lai)
+local function capture()
+    if original[hand] then return end
+    local o, r = {}, {}
+    for _, p in ipairs(P) do o[p[3]] = F(hand + p[3])[0] end
+    for _, d in ipairs(DIRECT) do o[d[1]] = F(hand + d[1])[0] end
+    for _, off in ipairs(EXTRA) do o[off] = F(hand + off)[0] end
+    r.engine, r.gears = ffi.cast("uint8_t*", hand + 0x75)[0], ffi.cast("uint8_t*", hand + 0x76)[0]
+    r.mflags, r.hflags = ffi.cast("uint32_t*", hand + 0xCC)[0], ffi.cast("uint32_t*", hand + 0xD0)[0]
+    original[hand], HL.raw[hand] = o, r
+end
+local function restoreRaw(h)
+    local r = HL.raw[h]; if not r then return end
+    ffi.cast("uint8_t*", h + 0x75)[0], ffi.cast("uint8_t*", h + 0x76)[0] = r.engine, r.gears
+    ffi.cast("uint32_t*", h + 0xCC)[0], ffi.cast("uint32_t*", h + 0xD0)[0] = r.mflags, r.hflags
+end
+
+-- dung base[hand] tu handling goc + dong handling dang chon
+local function buildBase()
+    local o, b = original[hand], {}
+    for off, v in pairs(o) do b[off] = v end
+    base[hand], HL.drive = b, nil
+    local gf = profile() == 2
+    local row = rowOf(gf and HL.files.gf or HL.files.mine)
+    if not row then
+        HL.msg = gf and (HL.files.gf and (HL.ids and "GForce chưa có xe này, dùng handling gốc." or "Thiếu vehicles.ide trong gforce_handling.")
+            or "Chưa có gforce_handling/gforce.cfg.") or "Đang dùng handling của game."
+        return nil
+    end
+    for _, d in ipairs(DIRECT) do b[d[1]] = num(row, d[2]) or b[d[1]] end
+    -- he so doi don vi: suy tu mine.cfg (neu game dang nap dung file do), khong thi dung hang so cua game
+    local mine = rowOf(HL.files.mine)
+    local function factor(off, i, std)
+        local m = num(mine, i)
+        local k = m and m ~= 0 and o[off] / m
+        if k and (not std or math.abs(k / std - 1) < 0.05) then return k end
+        return std
+    end
+    local ka, kb = factor(0x7C, 13, 0.0004), factor(0x94, 17, 0.0004)
+    if num(row, 13) then b[0x7C] = num(row, 13) * ka end
+    if num(row, 17) then b[0x94] = num(row, 17) * kb end
+    local note = ""
+    local kv, kd = factor(0x84, 12), factor(0xC8, 29)
+    if kv and num(row, 12) and o[0x84] ~= 0 then
+        local ratio = num(row, 12) * kv / o[0x84]
+        for _, off in ipairs({ 0x84, 0x88, 0x8C }) do b[off] = o[off] * ratio end
+    else
+        note = " Tốc độ tối đa giữ nguyên (cần mine.cfg)."
+    end
+    if kd and num(row, 29) then b[0xC8] = num(row, 29) * kd end
+    HL.msg = (gf and "Handling GForce." or "Handling của bạn (mine.cfg).") .. note
+    return row
+end
+local function writeBase(row)
+    if not row then return end
+    for off, v in pairs(base[hand]) do F(hand + off)[0] = v end
+    local gears = tonumber(row[12])
+    if gears and gears >= 1 and gears <= 5 then ffi.cast("uint8_t*", hand + 0x76)[0] = gears end
+    local engine = ({ P = 80, D = 68, E = 69 })[row[17]:upper()]
+    if engine then ffi.cast("uint8_t*", hand + 0x75)[0] = engine end
+    HL.drive = ({ F = 70, R = 82, ["4"] = 52 })[row[16]:upper()]
+    local mf, hf = tonumber(row[32], 16), tonumber(row[33], 16)
+    if mf then ffi.cast("uint32_t*", hand + 0xCC)[0] = mf end
+    if hf then ffi.cast("uint32_t*", hand + 0xD0)[0] = hf end
+    needSusp, needGears = true, true
+end
+
+-- ---------- tim tHandlingData ----------
+local is32 = ffi.abi("32bit")
+local maps = {}
+local function loadMaps()                 -- cac vung nho doc duoc, de khong doc bua gay crash
+    maps = {}
+    local f = io.open("/proc/self/maps", "r"); if not f then return end
+    for line in f:lines() do
+        local x, y, r = line:match("^(%x+)%-(%x+) (.)")
+        if r == "r" then maps[#maps + 1] = { tonumber(x, 16), tonumber(y, 16) } end
+    end
+    f:close()
+end
+local function readable(a, n)
+    for _, m in ipairs(maps) do
+        if a >= m[1] and a + n <= m[2] then return true end
+    end
+    return false
+end
+local function looks(v)
+    local function g(o) return f32(v + o) end
+    return g(0x04) >= 50 and g(0x04) <= 100000 and g(0x0C) >= 100 and g(0x0C) <= 1e6
+        and g(0xA0) >= 10 and g(0xA0) <= 75 and g(0xA8) >= 0.1 and g(0xA8) <= 0.9
+        and math.abs(g(0x18)) < 5 and math.abs(g(0xB8)) < 1 and math.abs(g(0xBC)) < 1
+end
+local function loose(v)          -- con tro nam trong gHandlingDataMgr: chi can khoi luong hop ly
+    local m, t = f32(v + 0x04), f32(v + 0x0C)
+    return m >= 1 and m <= 1e6 and t >= 1 and t <= 1e8
+end
+local function relaxed(v)        -- quet bo nho: noi rong de xe drift (goc lai lon) van nhan ra
+    local function g(o) return f32(v + o) end
+    return g(0x04) >= 50 and g(0x04) <= 100000 and g(0x0C) >= 50 and g(0x0C) <= 1e7
+        and g(0xA0) >= 5 and g(0xA0) <= 120 and g(0xA8) >= 0 and g(0xA8) <= 10
+        and math.abs(g(0x18)) < 10 and math.abs(g(0xB8)) < 5 and math.abs(g(0xBC)) < 5
+end
+local function findHandling(vehicle)
+    local p = tonumber(ffi.cast("uintptr_t", getCarPointer(vehicle)))
+    if not is32 then p = p % 2^56 end
+    loadMaps()
+    local function pointer(off)
+        local raw = ffi.cast("uintptr_t*", p + off)[0]
+        if not is32 then raw = require("bit").band(raw, 0x00FFFFFFFFFFFFFFULL) end
+        return tonumber(raw)
+    end
+    local step = is32 and 4 or 8
+    if mgr then
+        for off = 0x100, 0xA00, step do
+            local v = pointer(off)
+            if v >= mgr and v < mgr + 0x10000 and v % 4 == 0 and readable(v, 0xD4) and loose(v) then return v end
+        end
+    end
+    -- bo chinh gioi han handling (fastman92...) doi bang sang cho khac: quet theo noi dung
+    for _, test in ipairs({ looks, relaxed }) do
+        for off = 0x100, 0xA00, step do
+            local v = pointer(off)
+            if v > 0x10000 and v % 4 == 0 and readable(v, 0xD4) and test(v) then return v end
+        end
+    end
+    libError = string.format("model %d, mgr %s, %s", getCarModel(vehicle), mgr and "ok" or "-", is32 and "32bit" or "64bit")
+    print("[G-FORCE] tune: " .. libError)
+end
+
+-- chi ghi khi gia tri thuc su khac, thong so de mac dinh khong bi dong toi
+local function write(p)
+    local root, v = base[hand][p[3]], slider[p[1]][0]
+    local value = v
+    if p[4] == "x" then value = root * v
+    elseif p[4] == "add" then
+        value = root + v
+        if CLAMP[p[1]] and v ~= 0 then value = math.max(0, math.min(1, value)) end
+    end
+    local at = F(hand + p[3])
+    if math.abs(at[0] - value) > 0.00001 then
+        at[0] = value
+        if p[7] == 3 then needSusp = true end
+        if p[1] == "vmax" then needGears = true end
+    end
+end
+local function copyIfDiff(to, from)
+    if math.abs(F(to)[0] - F(from)[0]) > 0.00001 then F(to)[0] = F(from)[0] end
+end
+-- mot so thong so phai bao cho xe / hop so tinh lai
+local function refresh()
+    if massAddr then copyIfDiff(massAddr, hand + 0x04); copyIfDiff(massAddr + 4, hand + 0x0C) end
+    if comAddr then copyIfDiff(comAddr + 4, hand + 0x18); copyIfDiff(comAddr + 8, hand + 0x1C) end
+    if needGears and sym.gears then sym.gears(hand + 0x2C) end
+    if needSusp and sym.susp then sym.susp(carPtr) end
+    needGears, needSusp = false, false
+end
+local function applyAll()
+    if not (hand and active()) then return end
+    for _, p in ipairs(P) do write(p) end
+    refresh()
+end
+local DRIVE = { [70] = "FWD", [82] = "RWD", [52] = "AWD" }
+local function setDrive(code)
+    local at = ffi.cast("uint8_t*", hand + 0x74)
+    if DRIVE[at[0]] and DRIVE[code] then at[0] = code end
+end
+local function restoreAll()
+    for h, o in pairs(original) do
+        restoreRaw(h)
+        for off, v in pairs(o) do
+            if F(h + off)[0] ~= v then F(h + off)[0] = v; needSusp, needGears = true, true end
+        end
+    end
+    for h, code in pairs(driveOrig) do
+        local at = ffi.cast("uint8_t*", h + 0x74)
+        if at[0] ~= code then at[0] = code end
+    end
+    if hand and car and doesVehicleExist(car) then refresh() end
+end
+local function findCom(p, h)
+    local o = original[h]
+    if math.abs(o[0x18]) < 0.001 and math.abs(o[0x1C]) < 0.001 then return end   -- khong du de nhan dien
+    for off = 0x40, 0x200, 4 do
+        local a = F(p + off)
+        if math.abs(a[0] - f32(h + 0x14)) < 0.0005 and math.abs(a[1] - o[0x18]) < 0.0005
+            and math.abs(a[2] - o[0x1C]) < 0.0005 then return p + off end
+    end
+end
+
+-- khoi luong / quan tinh duoc copy vao tung xe khi spawn
+local function findMass(p, h)
+    local o = original[h]
+    for off = 0x40, 0x200, 4 do
+        local a = F(p + off)
+        if math.abs(a[0] - o[0x04]) < 0.01 and math.abs(a[1] - o[0x0C]) < 0.01 then return p + off end
+    end
+end
+
+-- thu nhieu cach mo libGTASA, cach nao duoc thi dung
+local function openLib()
+    local names = { "gHandlingDataMgr", "_ZN11CAutomobile20SetupSuspensionLinesEv", "_ZN13cTransmission14InitGearRatiosEv" }
+    pcall(ffi.cdef, "extern char gHandlingDataMgr[];")
+    pcall(ffi.cdef, "void _ZN11CAutomobile20SetupSuspensionLinesEv(void*);")
+    pcall(ffi.cdef, "void _ZN13cTransmission14InitGearRatiosEv(void*);")
+    local found = {}
+    for _, libName in ipairs({ "GTASA", "libGTASA.so" }) do
+        local ok, lib = pcall(ffi.load, libName)
+        if ok then
+            for _, n in ipairs(names) do
+                local ok2, v = pcall(function() return lib[n] end)
+                if ok2 and not found[n] then found[n] = v end
+            end
+        else
+            libError = tostring(lib):sub(1, 120)
+        end
+    end
+    pcall(function()          -- du phong: dlopen / dlsym
+        pcall(ffi.cdef, "void* dlopen(const char* name, int flags);")
+        pcall(ffi.cdef, "void* dlsym(void* handle, const char* symbol);")
+        local h = ffi.C.dlopen("libGTASA.so", 1)
+        if h == nil then return end
+        for _, n in ipairs(names) do
+            if not found[n] then
+                local q = ffi.C.dlsym(h, n)
+                if q ~= nil then found[n] = q end
+            end
+        end
+    end)
+    if found[names[1]] then mgr = tonumber(ffi.cast("uintptr_t", found[names[1]])); libError = nil end
+    local function fn(v) if v then return ffi.cast("void(*)(uintptr_t)", v) end end
+    sym.susp, sym.gears = fn(found[names[2]]), fn(found[names[3]])
+end
+
+
+local function setDriveSaved()
+    if not active() then return end
+    local code = saved[key("drive")] or HL.drive
+    if code then setDrive(code) end
+end
+
+-- chi xe 4 banh: may bay, thuyen, xe may dung cau truc khac, goi ham treo se crash
+local function currentCar()
+    local ped = PLAYER_PED
+    if not isCharInAnyCar(ped) then return nil end
+    for _, name in ipairs({ "isCharInAnyHeli", "isCharInAnyPlane", "isCharInAnyBoat", "isCharOnAnyBike", "isCharInAnyTrain" }) do
+        local fn = _G[name]
+        if type(fn) == "function" and fn(ped) then return nil end
+    end
+    local v = storeCarCharIsInNoSave(ped)
+    if getDriverOfCar(v) ~= ped then return nil end
+    return v
+end
+
+-- nap lai xe dang lai theo nguon handling dang chon
+local function useProfile()
+    if not (hand and model) then return end
+    restoreAll()
+    local row = buildBase()
+    if not imgui then return end
+    for _, p in ipairs(P) do slider[p[1]] = imgui.new.float(saved[key(p[1])] or default(p)) end
+    if active() then
+        writeBase(row)
+        applyAll()
+        setDriveSaved()
+        refresh()
+    end
+end
+
+function M.update()
+    local nowBlocked = cfg.tune_race_lock and Race.running() and true or false
+    if nowBlocked ~= blocked then
+        blocked = nowBlocked
+        if blocked then restoreAll() elseif hand then useProfile() end
+    end
+    local now = currentCar()
+    if now ~= car then
+        restoreAll()
+        car, hand, model, massAddr, comAddr, timer.state, timer.last = now, nil, nil, nil, nil, "idle", nil
+        if car then
+            model = getCarModel(car)
+            carPtr = tonumber(ffi.cast("uintptr_t", getCarPointer(car)))
+            hand = findHandling(car)
+            if hand then
+                capture()
+                massAddr, comAddr = findMass(carPtr, hand), findCom(carPtr, hand)
+                local code = ffi.cast("uint8_t*", hand + 0x74)[0]
+                if not driveOrig[hand] and DRIVE[code] then driveOrig[hand] = code end
+                useProfile()
+            end
+        end
+    end
+    if not car then return end
+    local kmh = getCarSpeed(car) * 3.6
+    if timer.state == "wait" and kmh < 1 then timer.state = "ready" end
+    if timer.state == "ready" and kmh > 2 then timer.state, timer.start = "run", os.clock() end
+    if timer.state == "run" and kmh >= 100 then timer.state, timer.last = "idle", os.clock() - timer.start end
+end
+
+-- ---------- giao dien ----------
+local shown, mini, group, rect = false, false, 1, nil
+
+function M.open() shown, mini = true, false end
+function M.lock() return hand and F(hand + 0xA0)[0] or nil end      -- goc lai toi da cua xe (do)
+function M.close() if shown then shown, rect = false, nil; save() end end
+function M.isOpen() return shown end
+function M.hit(x, y)
+    return rect ~= nil and x >= rect[1] and x <= rect[1] + rect[3] and y >= rect[2] and y <= rect[2] + rect[4]
+end
+
+function M.register(fonts, guard, visible, openMenu, setCfg)
+    local function col(dp, name, r, g, b, a)
+        imgui.PushStyleColor(imgui.Col[name], imgui.ImVec4(r, g, b, a or 1))
+        dp.col = dp.col + 1
+    end
+    local function button(dp, label, w, h, on)
+        if on then
+            col(dp, "Button", 0.16, 0.40, 0.68)
+            col(dp, "ButtonHovered", 0.16, 0.40, 0.68)
+            col(dp, "ButtonActive", 0.16, 0.40, 0.68, 0.75)
+            col(dp, "Text", 1, 1, 1)
+        end
+        local hit = imgui.Button(label, imgui.ImVec2(w, h))
+        if on then imgui.PopStyleColor(4); dp.col = dp.col - 4 end
+        return hit
+    end
+    local function text(dp, s, r, g, b)
+        col(dp, "Text", r, g, b)
+        imgui.TextWrapped(s)
+        imgui.PopStyleColor(); dp.col = dp.col - 1
+    end
+
+    local function param(dp, p)
+        local key, s = p[1], slider[p[1]]
+        local fmt = p[4] == "x" and "x%.2f" or key == "lock" and "%.0f" or "%+.2f"
+        local changed = math.abs(s[0] - default(p)) > 0.001
+        if changed then text(dp, T(p[2]), 0.16, 0.40, 0.68) else imgui.TextWrapped(T(p[2])) end
+        local step = key == "lock" and 1 or (p[6] - p[5]) / 50
+        local bw, dirty, done = 44, false, false
+        if imgui.Button("-##m" .. key, imgui.ImVec2(bw, 0)) then s[0] = clamp(s[0] - step, p[5], p[6]); dirty, done = true, true end
+        imgui.SameLine()
+        imgui.PushItemWidth(imgui.GetContentRegionAvail().x - bw - 10)
+        if imgui.SliderFloat("##" .. key, s, p[5], p[6], fmt) then dirty = true end
+        if imgui.IsItemDeactivatedAfterEdit() then done = true end
+        imgui.PopItemWidth()
+        imgui.SameLine()
+        if imgui.Button("+##p" .. key, imgui.ImVec2(bw, 0)) then s[0] = clamp(s[0] + step, p[5], p[6]); dirty, done = true, true end
+        if dirty then
+            if active() then write(p) end
+            saved[(profile() == 2 and "gf" or "") .. model .. ":" .. key] = s[0]
+        end
+        if done then
+            if active() then refresh() end
+            save()
+        end
+        imgui.TextDisabled(string.format("%.3f  >  %.3f", base[hand][p[3]], F(hand + p[3])[0]))
+        imgui.Separator()
+    end
+
+    imgui.OnFrame(function() return shown and visible() end, guard("tune", function(self, dp)
+        self.HideCursor = true
+        if fonts.menu then imgui.PushFont(fonts.menu); dp.font = true end
+        local io = imgui.GetIO()
+        local sw, sh = io.DisplaySize.x, io.DisplaySize.y
+        local w = clamp(sw * 0.34, 360, sw * 0.5)
+        local h = mini and 74 or sh * 0.68       -- chua trong goc duoi cho nut ga / phanh
+        local x, y = sw - w - 8, 8
+        rect = { x, y, w, h }
+        imgui.SetNextWindowPos(imgui.ImVec2(x, y), imgui.Cond.Always)
+        imgui.SetNextWindowSize(imgui.ImVec2(w, h), imgui.Cond.Always)
+        col(dp, "WindowBg", 0.92, 0.93, 0.95, 0.95)
+        col(dp, "ChildBg", 1, 1, 1, 0.6)
+        col(dp, "Border", 0.11, 0.12, 0.16, 0.9)
+        col(dp, "Separator", 0.09, 0.11, 0.17, 0.18)
+        col(dp, "Text", 0.09, 0.11, 0.17)
+        col(dp, "TextDisabled", 0.36, 0.40, 0.50)
+        col(dp, "Button", 0.81, 0.84, 0.90)
+        col(dp, "ButtonHovered", 0.74, 0.80, 0.91)
+        col(dp, "ButtonActive", 0.55, 0.70, 0.92)
+        col(dp, "FrameBg", 0.81, 0.84, 0.90)
+        col(dp, "FrameBgHovered", 0.81, 0.84, 0.90)
+        col(dp, "FrameBgActive", 0.72, 0.79, 0.92)
+        col(dp, "SliderGrab", 1, 0.78, 0.22)
+        col(dp, "SliderGrabActive", 1, 0.86, 0.45)
+        col(dp, "CheckMark", 0.16, 0.40, 0.68)
+        local flags = imgui.WindowFlags
+        imgui.Begin("##gf_tune", nil, flags.NoTitleBar + flags.NoResize + flags.NoMove + flags.NoScrollbar + flags.NoSavedSettings)
+        dp.win = true
+
+        -- tieu de: menu / thu gon / dong
+        col(dp, "Text", 0.16, 0.40, 0.68)
+        imgui.Text(mini and timer.state == "run" and string.format("%.2f s", os.clock() - timer.start)
+            or mini and timer.last and string.format("%.2f s", timer.last) or "G-TUNE")
+        imgui.PopStyleColor(); dp.col = dp.col - 1
+        imgui.SameLine(w - 188)
+        if imgui.Button("MENU##tm", imgui.ImVec2(72, 44)) then openMenu() end
+        imgui.SameLine()
+        if imgui.Button(mini and "+##tmin" or "_##tmin", imgui.ImVec2(44, 44)) then mini = not mini end
+        imgui.SameLine()
+        if imgui.Button("X##tx", imgui.ImVec2(44, 44)) then M.close() end
+
+        if not mini and shown then
+            imgui.Separator()
+            if blocked then
+                imgui.TextWrapped(T({ "Tune dimatikan selama balapan.", "Tune is off during a match.",
+                    "Đang đua: tune tạm tắt.", "Naka-off ang tune habang may laban." }))
+            elseif not car then
+                imgui.TextWrapped(T({ "Naik mobil (sebagai sopir) untuk mulai.", "Get in a car (driver seat) to start.",
+                    "Lên xe hơi (ghế lái) để chỉnh.", "Sumakay ng kotse (driver) para magsimula." }))
+            elseif not hand then
+                imgui.TextWrapped(T({ "Handling tidak ditemukan.", "Handling data not found.",
+                    "Không tìm thấy handling của xe này.", "Hindi nakita ang handling." }) .. (libError and ("\n" .. libError) or ""))
+            else
+                local third = (imgui.GetContentRegionAvail().x - 20) / 3
+                local quarter = (imgui.GetContentRegionAvail().x - 30) / 4
+                local drive = DRIVE[ffi.cast("uint8_t*", hand + 0x74)[0]]
+                if button(dp, (cfg.tune_on and "ON" or "OFF") .. "###ton", quarter, 42, cfg.tune_on) then
+                    setCfg("tune_on", not cfg.tune_on)
+                    if cfg.tune_on then useProfile() else restoreAll() end
+                end
+                if drive then
+                    for _, code in ipairs({ 82, 70, 52 }) do
+                        imgui.SameLine()
+                        if button(dp, DRIVE[code] .. "##d" .. code, quarter, 42, drive == DRIVE[code]) and active() then
+                            setDrive(code); saved[key("drive")] = code; save()
+                        end
+                    end
+                end
+                if button(dp, "CỦA BẠN##h1", third, 42, profile() == 1) then saved.profile = 1; save(); useProfile() end
+                imgui.SameLine()
+                if button(dp, "GFORCE##h2", third, 42, profile() == 2) then saved.profile = 2; save(); useProfile() end
+                imgui.SameLine()
+                if button(dp, "NẠP LẠI##h3", third, 42, false) then loadFiles(); useProfile() end
+                imgui.TextWrapped(T({ HL.msg, HL.msg, HL.msg, HL.msg }))
+                for i, g in ipairs(GROUPS) do
+                    if i > 1 then imgui.SameLine() end
+                    if button(dp, T(g) .. "##g" .. i, third, 42, group == i) then group = i end
+                end
+
+                imgui.BeginChild("##gf_tune_list" .. group, imgui.ImVec2(0, -112), true)
+                dp.child = true
+                for _, p in ipairs(P) do
+                    if p[7] == group then param(dp, p) end
+                end
+                dp.child = false
+                imgui.EndChild()
+
+                local label
+                if timer.state == "wait" then label = T({ "Berhenti dulu...", "Stop the car...", "Dừng xe hẳn lại...", "Huminto muna..." })
+                elseif timer.state == "ready" then label = T({ "GAS!", "GO!", "Đạp ga!", "ARANGKADA!" })
+                elseif timer.state == "run" then label = string.format("%.2f s", os.clock() - timer.start)
+                elseif timer.last then label = string.format("0-100: %.2f s", timer.last)
+                else label = T({ "UKUR 0-100", "TEST 0-100", "ĐO 0-100 km/h", "SUKATIN 0-100" }) end
+                local half = (imgui.GetContentRegionAvail().x - 10) / 2
+                if imgui.Button(label .. "###t100", imgui.ImVec2(half, 46)) then timer.state, timer.last = "wait", nil end
+                imgui.SameLine()
+                if imgui.Button(T({ "KEMBALI ASLI", "RESET CAR", "VỀ GỐC", "IBALIK" }) .. "###treset", imgui.ImVec2(-1, 46)) then
+                    for _, p in ipairs(P) do saved[key(p[1])] = nil end
+                    saved[key("drive")] = nil
+                    save(); useProfile()
+                end
+            end
+            do
+                if imgui.Checkbox("##tlock", imgui.new.bool(cfg.tune_race_lock)) then setCfg("tune_race_lock", not cfg.tune_race_lock) end
+                imgui.SameLine()
+                imgui.TextWrapped(T({ "Matikan tune saat balapan", "Turn tune off during matches",
+                    "Tắt tune khi đang đua", "I-off ang tune habang may laban" }))
+            end
+        end
+
+        dp.win = false
+        imgui.End()
+        imgui.PopStyleColor(dp.col); dp.col = 0
+        if dp.font then imgui.PopFont(); dp.font = false end
+    end))
+end
+
+function M.init() load(); openLib(); pcall(loadFiles) end
+function M.shutdown() restoreAll(); save() end
+return M
+end)()
+
+-- ===================== Lai bang nghieng may (tilt) =====================
+-- gan vao hud.tilt de khong ton them local / upvalue cua LuaJIT
+hud.tilt = (function()
+local M = {}
+local S = { on = false, angle = 0, out = 0, side = 1, ax = nil, ay = nil, err = nil }
+local gyro          -- con quay hoi chuyen
+local ffi, lib, sm, sensor, queue, buf, widgets, failed
+local hidden = {}          -- [id] = { ptr = dia chi widget, offs = { offset cua khung tren man hinh } }
+local IDS = { 5, 6, 0xAC } -- nut queo trai, queo phai, can analog
+local AWAY = 20000
+
+-- ---------- cam bien trong luc ----------
+local function startSensor()
+    if queue ~= nil then return true end
+    if failed then return false end
+    local ok, err = pcall(function()
+        ffi = ffi or require("ffi")
+        pcall(ffi.cdef, "typedef struct { int32_t version; int32_t sensor; int32_t type; int32_t reserved0; int64_t timestamp; float data[16]; uint32_t flags; int32_t reserved1[3]; } GfSensorEvent;")
+        for _, d in ipairs({
+            "void* ASensorManager_getInstance(void);",
+            "const void* ASensorManager_getDefaultSensor(void* m, int type);",
+            "void* ALooper_prepare(int opts);",
+            "void* ASensorManager_createEventQueue(void* m, void* looper, int ident, void* cb, void* data);",
+            "int ASensorEventQueue_enableSensor(void* q, const void* s);",
+            "int ASensorEventQueue_disableSensor(void* q, const void* s);",
+            "int ASensorEventQueue_setEventRate(void* q, const void* s, int32_t usec);",
+            "long ASensorEventQueue_getEvents(void* q, GfSensorEvent* e, size_t n);",
+            "int ASensorManager_destroyEventQueue(void* m, void* q);",
+        }) do pcall(ffi.cdef, d) end
+        lib = ffi.load("libandroid.so")
+        sm = lib.ASensorManager_getInstance()
+        sensor = lib.ASensorManager_getDefaultSensor(sm, 9)                        -- trong luc
+        if sensor == nil then sensor = lib.ASensorManager_getDefaultSensor(sm, 1) end   -- gia toc ke
+        assert(sensor ~= nil, "no accelerometer")
+        gyro = lib.ASensorManager_getDefaultSensor(sm, 4)          -- con quay hoi chuyen
+        buf = ffi.new("GfSensorEvent[16]")
+        queue = lib.ASensorManager_createEventQueue(sm, lib.ALooper_prepare(1), 4, nil, nil)
+        assert(queue ~= nil, "no sensor queue")
+        lib.ASensorEventQueue_enableSensor(queue, sensor)
+        lib.ASensorEventQueue_setEventRate(queue, sensor, 10000)
+        if gyro ~= nil then
+            lib.ASensorEventQueue_enableSensor(queue, gyro)
+            lib.ASensorEventQueue_setEventRate(queue, gyro, 10000)
+        end
+    end)
+    if not ok then failed, S.err = true, tostring(err); queue = nil end
+    return ok
+end
+
+local function stopSensor()
+    if queue ~= nil then
+        pcall(function()
+            lib.ASensorEventQueue_disableSensor(queue, sensor)
+            if gyro ~= nil then lib.ASensorEventQueue_disableSensor(queue, gyro) end
+            lib.ASensorManager_destroyEventQueue(sm, queue)
+        end)
+        queue = nil
+    end
+    S.ax, S.ay, S.az, S.ready, S.gt, S.gyroSeen, S.at = nil, nil, false, nil, false, nil
+end
+
+-- goc nghieng = tich phan con quay (nhanh, khong rung), trong luc keo lai de khong bi troi
+-- goc = atan2(gy, gx) nen toc do doi = -wz + gz*(wx*gx + wy*gy)/(gx^2 + gy^2)
+-- (so hang thu 2 can khi may nga ra sau, neu bo thi vach bi hut goc roi bo tu tu)
+local function readSensor()
+    for _ = 1, 16 do
+        local got = tonumber(lib.ASensorEventQueue_getEvents(queue, buf, 16))
+        if got <= 0 then break end
+        for i = 0, got - 1 do
+            local e = buf[i]
+            if e.type == 4 then
+                local dt = S.gt and clamp(tonumber(e.timestamp - S.gt) / 1e9, 0, 0.05) or 0
+                S.gt, S.gyroSeen = e.timestamp, true
+                if S.ready then
+                    local rate = -e.data[2]
+                    local flat = S.ax * S.ax + S.ay * S.ay
+                    if flat > 9 then rate = rate + S.az * (e.data[0] * S.ax + e.data[1] * S.ay) / flat end
+                    S.angle = normAngle(S.angle + math.deg(rate) * dt)
+                end
+            else
+                local x, y, z = e.data[0], e.data[1], e.data[2]
+                S.ax = S.ax and S.ax + (x - S.ax) * 0.2 or x
+                S.ay = S.ay and S.ay + (y - S.ay) * 0.2 or y
+                S.az = S.az and S.az + (z - S.az) * 0.2 or z
+                -- chi doi ben khi may that su lat nguoc (> ~135 do), tranh goc nhay 180 do
+                if not S.ready then
+                    if math.abs(S.ax) > 2 then S.side = S.ax > 0 and 1 or -1 end
+                elseif S.ax * S.side < -7 then
+                    S.side, S.ready = -S.side, false
+                end
+                local dt = S.at and clamp(tonumber(e.timestamp - S.at) / 1e9, 0, 0.1) or 0
+                S.at = e.timestamp
+                if S.ax * S.ax + S.ay * S.ay > 9 then                          -- may nam gan phang: chi tin con quay
+                    local g = math.deg(math.atan2(S.ay * S.side, S.ax * S.side))   -- duong = nghieng sang phai
+                    local k = (S.ready and S.gyroSeen) and dt / (0.5 + dt) or 1
+                    S.angle, S.ready = normAngle(S.angle + normAngle(g - S.angle) * k), true
+                end
+            end
+        end
+    end
+end
+
+-- ---------- an nut queo: day khung nut ra ngoai man hinh, tat tilt thi keo ve ----------
+local function findWidgets()
+    if widgets ~= nil then return widgets end
+    widgets = false
+    pcall(function()
+        ffi = ffi or require("ffi")
+        local name = "_ZN15CTouchInterface11m_pWidgetsE"
+        pcall(ffi.cdef, "extern char " .. name .. "[];")
+        local found
+        for _, libName in ipairs({ "GTASA", "libGTASA.so" }) do
+            local ok, v = pcall(function() return ffi.load(libName)[name] end)
+            if ok and v ~= nil then found = v; break end
+        end
+        if not found then
+            pcall(ffi.cdef, "void* dlopen(const char* name, int flags);")
+            pcall(ffi.cdef, "void* dlsym(void* handle, const char* symbol);")
+            local h = ffi.C.dlopen("libGTASA.so", 1)
+            if h ~= nil then
+                local q = ffi.C.dlsym(h, name)
+                if q ~= nil then found = q end
+            end
+        end
+        if found then widgets = ffi.cast("uintptr_t*", found) end
+    end)
+    return widgets
+end
+
+local function fl(a) return ffi.cast("float*", a) end
+
+-- khung hop le = 4 so float trong man hinh, kich thuoc co nhu mot nut
+local function isRect(p, off, sw, sh)
+    local r = fl(p + off)
+    local x1, y1, x2, y2 = r[0], r[1], r[2], r[3]
+    local function inX(v) return v >= -50 and v <= sw + 50 end
+    local function inY(v) return v >= -50 and v <= sh + 50 end
+    if not (inX(x1) and inX(x2) and inY(y1) and inY(y2)) then return false end
+    local w, h = math.abs(x2 - x1), math.abs(y2 - y1)
+    return w >= 40 and w <= sw * 0.6 and h >= 40 and h <= sh * 0.8
+end
+
+local function hideButtons()
+    local list = findWidgets()
+    if not list then return false end
+    local sw, sh = getScreenResolution()
+    local any = false
+    for _, id in ipairs(IDS) do
+        local p = tonumber(list[id])
+        if p ~= 0 then
+            local rec = hidden[id]
+            if not rec or rec.ptr ~= p then
+                rec = { ptr = p, offs = {} }
+                local off = 4
+                while off <= 0x60 do
+                    if isRect(p, off, sw, sh) then rec.offs[#rec.offs + 1] = off; off = off + 16
+                    else off = off + 4 end
+                end
+                hidden[id] = rec
+            end
+            for _, off in ipairs(rec.offs) do
+                local r = fl(p + off)
+                if r[0] < AWAY / 2 then r[0], r[2] = r[0] + AWAY, r[2] + AWAY end
+                any = true
+            end
+        end
+    end
+    return any
+end
+
+local function showButtons()
+    if widgets then
+        for id, rec in pairs(hidden) do
+            if tonumber(widgets[id]) == rec.ptr then      -- widget cu da bi game xoa thi bo qua
+                for _, off in ipairs(rec.offs) do
+                    local r = fl(rec.ptr + off)
+                    if r[0] > AWAY / 2 then r[0], r[2] = r[0] - AWAY, r[2] - AWAY end
+                end
+            end
+        end
+    end
+    hidden = {}
+end
+
+-- ---------- chay moi khung hinh ----------
+local function release()
+    if S.on then
+        S.on, S.out = false, 0
+        pcall(setGameKeyState, 0, 0)
+    end
+    stopSensor()
+    showButtons()
+end
+
+function M.update(dt, car, blocked)
+    if gamePaused() then return end
+    local ok = cfg.tilt_on and car and type(setGameKeyState) == "function" and getDriverOfCar(car) == PLAYER_PED
+    if not ok or not startSensor() then
+        release()
+        if S.err and not S.told then S.told = true; say("Tilt: " .. S.err:sub(1, 120)) end
+        return
+    end
+    if type(isPlayerControlLocked) == "function" and isPlayerControlLocked() then release(); return end
+    readSensor()
+    if not S.ready then return end         -- chua co du lieu thi giu nut queo
+    S.on = true
+    if blocked then
+        S.out = 0
+        setGameKeyState(0, 0)
+        return
+    end
+    local d = normAngle(S.angle - cfg.tilt_zero) * (cfg.tilt_inv and -1 or 1)
+    local dead = clamp(cfg.tilt_dead, 0, 10)
+    local range = math.max(cfg.tilt_range - dead, 1)
+    local goal = 0
+    if math.abs(d) > dead then -- do cong > 1: gan giua rat em, cang nghieng sau cang an
+        local k = clamp((math.abs(d) - dead) / range, 0, 1) ^ clamp(cfg.tilt_curve, 1, 3)
+        goal = k * clamp(cfg.tilt_power, 0.1, 1) * (d > 0 and 1 or -1)
+    end
+    S.out = S.out + (goal - S.out) * smooth(18, dt)
+    -- analog: gui gia tri lien tuc theo do nghieng (khong nhap nut: mot nhip nhan da la goc lon)
+    setGameKeyState(0, math.floor(S.out * 127 + 0.5))
+    hideButtons()
+end
+
+function M.recenter()
+    if S.ready then cfg.tilt_zero = S.angle; hud.dirty = true end
+end
+function M.active() return S.on end
+
+M.shutdown = release
+return M
+end)()
+
 -- ===================== UI (mimgui, cam ung) =====================
 local menuOpen, ui
 if imgui then
@@ -10365,25 +12351,30 @@ if imgui then
         end
     end
     local NOUI = { hudx = true, hudy = true, fabx = true, faby = true, camx2 = true, camy2 = true, emox = true, emoy = true, reactx = true, reacty = true, hudv = true,
-                   race_mex = true, race_mey = true, race_foex = true, race_foey = true }     -- vi tri HUD do keo tha, khong phai o nhap
+                   race_mex = true, race_mey = true, race_foex = true, race_foey = true, tilt_zero = true }     -- vi tri HUD do keo tha, khong phai o nhap
     local function readUi()
         for k, _ in pairs(cfg) do
             if not NOUI[k] then cfg[k] = ui[k][0] end
         end
     end
     syncUi()
+    -- lenh chat / man dang nhap co the doi cfg: nap lai truoc khi ve de khong bi ghi nguoc gia tri cu
+    local function refreshUi()
+        for k, v in pairs(cfg) do
+            if ui[k] then ui[k][0] = v end
+        end
+    end
 
     local function applyKeys(t)
         for k, v in pairs(t) do cfg[k] = v end
         syncUi()
     end
 
-    local KEEP = { lang = true, accr = true, accg = true, accb = true, bgr = true, bgg = true, bgb = true,
-                   menualpha = true, fademin = true, menuw = true, menuh = true, bgimage = true, bgimgalpha = true,
+    local KEEP = { lang = true, accr = true, accg = true, accb = true,
                    bd_r = true, bd_g = true, bd_b = true }
     local function applyPreset(t)
         for k, v in pairs(DEFAULT) do
-            if not KEEP[k] and not (k:match("^intro_") or k:match("^amb_") or k:match("^fx_") or k:match("^race_") or k:match("^sr_") or k:match("^fly_")) then cfg[k] = v end
+            if not KEEP[k] and not (k:match("^intro_") or k:match("^amb_") or k:match("^fx_") or k:match("^race_") or k:match("^sr_") or k:match("^fly_") or k:match("^tilt_")) then cfg[k] = v end
         end
         for k, v in pairs(t) do cfg[k] = v end
         syncUi()
@@ -10391,6 +12382,7 @@ if imgui then
 
     -- FONT: font mac dinh cua ImGui (13px bitmap) bi phong to -> vo/nhoe. Nap TTF that o nhieu co chu.
     local fonts = { hud = nil, menu = nil }
+    hud.fonts = fonts             -- cho khung chat dung chung (hud.chat nam ngoai block nay)
     local fontKeep = {}
     Fx.register()                 -- thu tu dang ky = thu tu ve: PostFX -> AFK -> Intro
     Street.register(fonts)
@@ -10401,9 +12393,17 @@ if imgui then
         saveCfg()
     end)
     Race.register(fonts)
+    hud.tune.register(fonts, guard,
+        function() return not menuOpen[0] and not FlyCam.on and not Intro.active() and not Street.isAfk() end,
+        function() hud.openTab, menuOpen[0] = "general", true; hud.tune.close() end,
+        function(k, v) cfg[k] = v; if ui[k] then ui[k][0] = v end; hud.dirty = true end)
+    function hud.openMain()
+        if menuOpen[0] then menuOpen[0] = false; saveCfg()
+        elseif Race.hubOpen() then Race.closeHub()
+        elseif Race.hubOk() then Race.openHub()
+        else hud.openTab, menuOpen[0] = "general", true end     -- dang trong tran: mo bang cai dat nhanh
+    end
     local drawSkinList          -- dinh nghia ben duoi (can ham doc file/texture)
-    local menuBg = { tex = nil, size = nil, reload = true }
-    local loadMenuBg            -- dinh nghia ben duoi
     local function findFontFile()
         local cands = {
             skinBase() .. "font.ttf", skinBase() .. "font.otf",     -- font rieng cua ban (tuy chon)
@@ -10440,6 +12440,7 @@ if imgui then
                 local ffi = require("ffi")
                 local extra = {
                     0x0020, 0x00FF,     -- Basic Latin + Latin-1
+                    0x0300, 0x036F,     -- dau to hop (tieng Viet go kieu to hop)
                     0x0102, 0x0103, 0x0110, 0x0111, 0x0128, 0x0129, 0x0168, 0x0169,
                     0x01A0, 0x01A1, 0x01AF, 0x01B0, 0x1EA0, 0x1EF9, 0x20AB, 0x20AB,   -- tieng Viet co dau + ky hieu Dong
                     0x2000, 0x206F,     -- dau cau mo rong
@@ -10472,10 +12473,10 @@ if imgui then
         s.GrabMinSize = 34
         s.ScrollbarSize = 28
         s.WindowPadding = imgui.ImVec2(14, 12)
-        s.WindowRounding = 6
-        s.ChildRounding = 4
-        s.FrameRounding = 3
-        s.GrabRounding = 3
+        s.WindowRounding = 12
+        s.ChildRounding = 12
+        s.FrameRounding = 8
+        s.GrabRounding = 8
     end)
 
     local function C(r, g, b, a)
@@ -10486,82 +12487,84 @@ if imgui then
         return ch(a or 1) * 16777216 + ch(b) * 65536 + ch(g) * 256 + ch(r)   -- ABGR
     end
 
-    -- ===== bang cai dat: danh muc ben trai, dieu chinh ben phai =====
+    -- ===== trang cai dat: cung kieu voi bang chinh (thanh xanh den, the giay, xanh duong, vang) =====
     do
-    -- bang mau tinh tu mau nhan + mau nen nguoi dung chon
-    local function mix(c, t, k, al)
-        return { c[1] + (t[1] - c[1]) * k, c[2] + (t[2] - c[2]) * k, c[3] + (t[3] - c[3]) * k, al or 1 }
-    end
-    local WHITE, BLACK = { 1, 1, 1 }, { 0, 0, 0 }
-    local function accent() return { cfg.accr, cfg.accg, cfg.accb } end
-    local function onAccent()      -- chu tren nen mau nhan: toi hoac sang cho de doc
-        if 0.299 * cfg.accr + 0.587 * cfg.accg + 0.114 * cfg.accb > 0.5 then return { 0.07, 0.06, 0.05 } end
-        return { 1, 1, 1 }
-    end
-    local function palette(hasImage)
-        local a, bg = accent(), { cfg.bgr, cfg.bgg, cfg.bgb }
-        return {
-            Text = { 0.93, 0.91, 0.87 },  TextDisabled = { 0.6, 0.58, 0.55 },
-            WindowBg = mix(bg, WHITE, 0, cfg.menualpha),
-            ChildBg = mix(bg, WHITE, 0.035, hasImage and 0.45 or cfg.menualpha),
-            Border = mix(a, a, 0, 0.28),  Separator = mix(a, a, 0, 0.35),
-            FrameBg = mix(bg, WHITE, 0.10),     FrameBgHovered = mix(bg, WHITE, 0.14),
-            FrameBgActive = mix(bg, a, 0.25),   CheckMark = mix(a, WHITE, 0.3),
-            SliderGrab = a,                     SliderGrabActive = mix(a, WHITE, 0.3),
-            Button = mix(bg, WHITE, 0.09),      ButtonHovered = mix(bg, a, 0.22),
-            ButtonActive = mix(a, BLACK, 0.4),  ScrollbarBg = mix(bg, BLACK, 0.1),
-            ScrollbarGrab = mix(a, bg, 0.55),   ScrollbarGrabHovered = mix(a, bg, 0.3),
-            ScrollbarGrabActive = a,
-        }
-    end
+    local NAVY, BAR = { 0.09, 0.11, 0.17 }, { 0.11, 0.12, 0.16, 0.96 }
+    local PAPER, CARD = { 0.92, 0.93, 0.95, 0.97 }, { 0.81, 0.84, 0.90 }
+    local BLUE, YELLOW, WHITE = { 0.16, 0.40, 0.68 }, { 1, 0.78, 0.22 }, { 1, 1, 1 }
+    local SHEET = {
+        Text = NAVY, TextDisabled = { 0.36, 0.40, 0.50 },
+        ChildBg = PAPER, PopupBg = PAPER, Border = { 0, 0, 0, 0 }, Separator = { 0.09, 0.11, 0.17, 0.18 },
+        FrameBg = CARD, FrameBgHovered = CARD, FrameBgActive = { 0.72, 0.79, 0.92 }, CheckMark = BLUE,
+        SliderGrab = YELLOW, SliderGrabActive = { 1, 0.86, 0.45 },
+        Button = CARD, ButtonHovered = { 0.74, 0.80, 0.91 }, ButtonActive = { 0.55, 0.70, 0.92 },
+        Header = CARD, HeaderHovered = { 0.74, 0.80, 0.91 }, HeaderActive = { 0.55, 0.70, 0.92 },
+        ScrollbarBg = { 0, 0, 0, 0.06 }, ScrollbarGrab = { 0.16, 0.40, 0.68, 0.65 },
+        ScrollbarGrabHovered = BLUE, ScrollbarGrabActive = BLUE,
+    }
     local TABS = {
         { "race",     { "Balap D1", "D1 race", "Đua D1", "Karera D1" } },
-        { "maps",     { "Peta", "Map", "Map", "Mapa" } },
-        { "update",   { "Pembaruan", "Update", "Cập nhật", "Update" } },
-        { "help",     { "Bantuan", "Help", "Trợ giúp", "Tulong" } },
+        { "music",    { "Suara & musik", "Sound & music", "Âm thanh & nhạc", "Tunog at music" } },
         { "general",  { "Umum", "General", "Chung", "Pangkalahatan" } },
         { "camera",   { "Kamera", "Camera", "Camera", "Camera" } },
-        { "slope",    { "Peredam", "Damping", "Giảm chấn", "Pampahina" } },
-        { "reverse",  { "Mundur", "Reverse", "Đi lùi", "Pag-atras" } },
         { "drift",    { "Drift", "Drift", "Drift", "Drift" } },
+        { "reverse",  { "Mundur", "Reverse", "Đi lùi", "Pag-atras" } },
+        { "slope",    { "Peredam", "Damping", "Giảm chấn", "Pampahina" } },
+        { "tilt",     { "Tilt", "Tilt steering", "Lái nghiêng", "Tilt" } },
+        { "flycam",   { "Fly cam", "Fly cam", "Fly cam", "Fly cam" } },
         { "hud",      { "HUD", "HUD", "HUD", "HUD" } },
         { "skin",     { "Skin", "Skin", "Skin", "Skin" } },
         { "fab",      { "Tombol", "Button", "Nút menu", "Button" } },
-        { "music",    { "Musik", "Music", "Âm nhạc", "Music" } },
-        { "intro",    { "Intro", "Intro", "Intro", "Intro" } },
-        { "street",   { "Jalanan", "Street / AFK", "Phố / AFK", "Kalye / AFK" } },
         { "fx",       { "Efek", "PostFX", "Hiệu ứng", "Efekto" } },
         { "timecyc",  { "Timecyc", "Timecyc", "Màu trời", "Timecyc" } },
-        { "flycam",   { "Fly cam", "Fly cam", "Fly cam", "Fly cam" } },
+        { "street",   { "Jalanan", "Street / AFK", "Phố / AFK", "Kalye / AFK" } },
+        { "intro",    { "Intro", "Intro", "Intro", "Intro" } },
+        { "update",   { "Pembaruan", "Update", "Cập nhật", "Update" } },
+        { "help",     { "Bantuan", "Help", "Trợ giúp", "Tulong" } },
+        { "maps",     { "Peta", "Map", "Map", "Mapa" } },
+        { "tune",     { "Tune", "Tune", "Độ xe (Tune)", "Tune" } },
         { "preset",   { "Preset", "Presets", "Preset", "Preset" } },
         { "theme",    { "Tampilan", "Theme", "Giao diện", "Tema" } },
         { "language", { "Bahasa", "Language", "Ngôn ngữ", "Wika" } },
     }
     local tab = "general"
-    -- lam mo bang khi dang giu thanh truot (de nhin thay HUD / xe phia sau)
-    local FADE_RATE = 10.0      -- toc do mo/hien
+    Race.settingsTabs = TABS
+    -- nhom muc: cot trai la nhom, ben phai la cac muc trong nhom
+    local GROUPS = {
+        { { "Balapan", "Racing", "Trận đấu", "Karera" },       { "race", "music", "maps" } },
+        { { "Berkendara", "Driving", "Lái xe", "Pagmamaneho" }, { "general", "drift", "reverse", "tilt", "tune", "preset" } },
+        { { "Kamera", "Camera", "Camera", "Camera" },           { "camera", "slope", "flycam" } },
+        { { "Tampilan", "Display", "Hiển thị", "Display" },     { "hud", "skin", "fab", "theme" } },
+        { { "Efek", "Effects", "Hiệu ứng", "Mga efekto" },      { "fx", "timecyc", "street", "intro" } },
+        { { "Sistem", "System", "Hệ thống", "Sistema" },        { "language", "update", "help" } },
+    }
+    local BY_ID, lastOf = {}, {}
+    for _, t in ipairs(TABS) do BY_ID[t[1]] = t end
     local fade, held, heldNow = 1.0, nil, nil
+    local lastDraw = -1
 
     local function color(name, c, dp)
         imgui.PushStyleColor(imgui.Col[name], imgui.ImVec4(c[1], c[2], c[3], c[4] or 1))
         dp.col = dp.col + 1
     end
+    local function popColors(n, dp) imgui.PopStyleColor(n); dp.col = dp.col - n end
     local function tabName(t)
         local s = t[2][I18N.cur()]
         if not I18N.vn then s = I18N.strip(s) end
         return s
     end
-    -- nut; on = true thi to vang (muc dang chon)
-    local function button(label, w, h, on, dp)
-        if on then
-            color("Button", accent(), dp)
-            color("ButtonHovered", mix(accent(), WHITE, 0.12), dp)
-            color("ButtonActive", mix(accent(), WHITE, 0.3), dp)
-            color("Text", onAccent(), dp)
-        end
+    Race.tabName = tabName
+    -- nut theo mau; on = true: muc dang chon (xanh duong, chu trang)
+    local function tinted(label, w, h, fill, ink, dp)
+        color("Button", fill, dp); color("ButtonHovered", fill, dp)
+        color("ButtonActive", { fill[1] * 0.8, fill[2] * 0.8, fill[3] * 0.8, fill[4] }, dp); color("Text", ink, dp)
         local clicked = imgui.Button(label, imgui.ImVec2(w, h))
-        if on then imgui.PopStyleColor(4); dp.col = dp.col - 4 end
+        popColors(4, dp)
         return clicked
+    end
+    local function button(label, w, h, on, dp)
+        if on then return tinted(label, w, h, BLUE, WHITE, dp) end
+        return imgui.Button(label, imgui.ImVec2(w, h))
     end
     -- nhan nam tren, thanh truot chiem het chieu ngang
     local function slider(key, lo, hi, fmt)
@@ -10574,9 +12577,16 @@ if imgui then
         imgui.PopItemWidth()
         style.Alpha = fade
     end
-    -- o tick; cham vao chu cung bat/tat duoc
+    -- cong tac gat; cham vao chu cung bat/tat duoc
     local function check(key)
-        imgui.Checkbox("##" .. key, ui[key])
+        local p, w, h = imgui.GetCursorScreenPos(), 66, 36
+        if imgui.InvisibleButton("##" .. key, imgui.ImVec2(w, h)) then ui[key][0] = not ui[key][0] end
+        local on, a = ui[key][0], imgui.GetStyle().Alpha
+        local dl = imgui.GetWindowDrawList()
+        local fill = on and BLUE or { 0.66, 0.69, 0.76 }
+        dl:AddRectFilled(p, imgui.ImVec2(p.x + w, p.y + h), C(fill[1], fill[2], fill[3], a), h / 2)
+        local knob = on and YELLOW or WHITE
+        dl:AddCircleFilled(imgui.ImVec2(p.x + (on and w - h / 2 or h / 2), p.y + h / 2), h / 2 - 4, C(knob[1], knob[2], knob[3], a), 20)
         imgui.SameLine()
         imgui.TextWrapped(I18N.ui(key))
         if imgui.IsItemClicked() then ui[key][0] = not ui[key][0] end
@@ -10587,7 +12597,24 @@ if imgui then
     function PAGES.general()
         check("enabled"); check("hud"); check("collision"); check("debug")
     end
+    function PAGES.tilt()
+        check("tilt_on")
+        if ui.tilt_on[0] then
+            slider("tilt_range", 30.0, 120.0, "%.0f")
+            slider("tilt_curve", 1.0, 3.0, "%.1f")
+            slider("tilt_power", 0.1, 1.0, "%.2f")
+            slider("tilt_dead", 0.0, 10.0, "%.0f")
+            check("tilt_inv")
+                if wide("tilt_center") then hud.tilt.recenter() end
+        end
+    end
     function PAGES.camera()
+        check("look_on")
+        if ui.look_on[0] then
+            slider("look_sens", 0.3, 3.0, "%.1f")
+            slider("look_back", 0.5, 10.0, "%.1f")
+        end
+        imgui.Separator()
         check("fpv")
         if ui.fpv[0] then
             slider("fp_x", -1.5, 1.5, "%.2f")
@@ -10724,18 +12751,44 @@ if imgui then
         slider("emo_alpha", 0.1, 1.0, "%.2f")
         check("fabhidecar")
         if wide("reset_fab") then
-            applyKeys({ menu_x = 1, menu_y = 35, emo_x = 1, emo_y = 48, cam_x = 66, cam_y = 3, emo_alpha = 0.6, cam_alpha = 0.6 })
+            applyKeys({ menu_x = 1, menu_y = 35, emo_x = 1, emo_y = 48, cam_x = 66, cam_y = 3, fpv_x = 80, fpv_y = 3, emo_alpha = 0.6, cam_alpha = 0.6 })
         end
     end
+    local function title(str)
+        local p = imgui.GetCursorScreenPos()
+        imgui.PushStyleColor(imgui.Col.Text, imgui.ImVec4(BLUE[1], BLUE[2], BLUE[3], 1))
+        imgui.TextWrapped(I18N.vn and str or I18N.strip(str))
+        imgui.PopStyleColor(1)
+        local q = imgui.GetCursorScreenPos()
+        imgui.GetWindowDrawList():AddRectFilled(imgui.ImVec2(p.x, q.y), imgui.ImVec2(p.x + 90, q.y + 4),
+            C(YELLOW[1], YELLOW[2], YELLOW[3], imgui.GetStyle().Alpha), 2)
+        imgui.Dummy(imgui.ImVec2(1, 10))
+    end
     function PAGES.music()
-        imgui.TextWrapped(I18N.ui("music_tip"))
+        local L = Race.L
+        title(L("NHẠC TRẬN ĐẤU"))
+        check("race_music")
+        slider("race_musicvol", 0, 1, "%.2f")
+        local tip = L("Chép nhạc vào: gforce_music/wait (chờ trận) và gforce_music/race (đang đấu)")
+        imgui.TextWrapped(I18N.vn and tip or I18N.strip(tip))
+        imgui.Dummy(imgui.ImVec2(1, 18))
+        title(L("NHẠC MENU"))
         check("music")
         slider("musicvol", 0.0, 1.0, "%.2f")
         slider("musicfade", 0.2, 5.0, "%.1f")
+        imgui.TextWrapped(I18N.ui("music_tip"))
+        imgui.Dummy(imgui.ImVec2(1, 18))
+        title(L("NHẠC INTRO"))
+        check("intro_music")
+        slider("intro_musicvol", 0.0, 1.0, "%.2f")
+        imgui.Dummy(imgui.ImVec2(1, 18))
+        title(L("ÂM THANH PHỐ / AFK"))
+        slider("amb_city", 0.0, 1.0, "%.2f")
+        slider("amb_effects", 0.0, 1.0, "%.2f")
+        slider("amb_music", 0.0, 1.0, "%.2f")
     end
     function PAGES.intro()
-        check("intro_on"); check("intro_music")
-        slider("intro_musicvol", 0.0, 1.0, "%.2f")
+        check("intro_on")
         check("intro_sfx")
         slider("intro_slide", 2.0, 15.0, "%.1f")
         slider("intro_dim", 0.0, 1.0, "%.2f")
@@ -10744,9 +12797,6 @@ if imgui then
     end
     function PAGES.street()
         check("amb_on")
-        slider("amb_city", 0.0, 1.0, "%.2f")
-        slider("amb_effects", 0.0, 1.0, "%.2f")
-        slider("amb_music", 0.0, 1.0, "%.2f")
         slider("amb_afk", 0, 300, "%.0f")
         slider("amb_gapmin", 3, 60, "%.0f")
         slider("amb_gapmax", 5, 120, "%.0f")
@@ -10809,10 +12859,10 @@ if imgui then
         end
 
         section("start", { "Cara pakai", "How to use", "Hướng dẫn sử dụng", "Paano gamitin" }, {
-            "- /gf membuka atau menutup menu.\n- Pilih kategori di kiri, atur di kanan. Menutup dengan X menyimpan pengaturan.\n- D1 race: buka panel, pilih mode, cari atau undang lawan.\n- Mobil macet: ketik /d1 unstuck.",
-            "- /gf opens or closes the menu.\n- Pick a category on the left, adjust it on the right. Closing with X saves your settings.\n- D1 race: open the panel, pick a mode, find or invite an opponent.\n- Car stuck: type /d1 unstuck.",
-            "- Gõ /gf để mở hoặc đóng menu.\n- Chọn mục bên trái, chỉnh bên phải. Bấm X để đóng và lưu cài đặt.\n- Đua D1: mở panel, chọn chế độ, tìm hoặc mời đối thủ.\n- Xe bị kẹt: gõ /d1 unstuck.",
-            "- /gf para buksan o isara ang menu.\n- Pumili ng kategorya sa kaliwa, ayusin sa kanan. Sine-save ng X ang settings.\n- D1 race: buksan ang panel, pumili ng mode, maghanap o mag-imbita ng kalaban.\n- Naipit ang kotse: i-type ang /d1 unstuck." })
+            "- /gf membuka atau menutup menu.\n- Semua fitur ada di panel utama; pengaturan ada di tab Settings. Menutup dengan X menyimpan pengaturan.\n- D1 race: buka panel, pilih mode, cari atau undang lawan.\n- Mobil macet: ketik /d1 unstuck.",
+            "- /gf opens or closes the menu.\n- Everything is on the main panel; options are under the settings tab. Closing with X saves your settings.\n- D1 race: open the panel, pick a mode, find or invite an opponent.\n- Car stuck: type /d1 unstuck.",
+            "- Gõ /gf để mở hoặc đóng menu.\n- Mọi tính năng nằm ở panel chính; tuỳ chỉnh nằm trong tab CÀI ĐẶT. Bấm X để đóng và lưu cài đặt.\n- Đua D1: mở panel, chọn chế độ, tìm hoặc mời đối thủ.\n- Xe bị kẹt: gõ /d1 unstuck.",
+            "- /gf para buksan o isara ang menu.\n- Nasa main panel ang lahat; ang settings ay nasa settings tab. Sine-save ng X ang settings.\n- D1 race: buksan ang panel, pumili ng mode, maghanap o mag-imbita ng kalaban.\n- Naipit ang kotse: i-type ang /d1 unstuck." })
 
         section("cmd", { "Perintah umum", "General commands", "Lệnh chung", "Mga pangunahing command" }, {
             "/gf (atau /dcam): menu\n/gf help: bantuan ini\n/gf toggle: kamera on/off\n/gf hud: HUD on/off\n/gf size 1.2: ukuran HUD (0.3 - 3)\n/gf reset: pengaturan awal\n/gf skin list | /gf skin <nama>\n/gf lang id|en|vi|fil\n/intro: putar intro\n/amb: menu Jalanan / AFK\n/afkmode: mode AFK\n/fx: menu efek",
@@ -10855,7 +12905,8 @@ if imgui then
         imgui.TextWrapped(I18N.ui("update_version", U.BUILD, U.latest))
         if U.locked() then imgui.TextWrapped(I18N.ui("update_locked")) end
         if U.status ~= "" then imgui.TextWrapped(U.status) end
-        local label = I18N.cur() == 3 and (I18N.vn and "CẬP NHẬT / SỬA LỖI" or "CAP NHAT / SUA LOI") or "UPDATE / REPAIR"
+        local label = ({ "PERBARUI / PERBAIKI", "UPDATE / REPAIR", "CẬP NHẬT / SỬA LỖI", "I-UPDATE / AYUSIN" })[I18N.cur()]
+        if not I18N.vn then label = I18N.strip(label) end
         if not U.busy and imgui.Button(label .. "###up_retry", imgui.ImVec2(-1, 56)) then U.check(true) end
         if U.log ~= "" then
             imgui.Separator()
@@ -10877,8 +12928,8 @@ if imgui then
         -- nut: on = dang chon / nut chinh (to mau nhan)
         local function btn(label, id, w, h, on)
             if on then
-                imgui.PushStyleColor(imgui.Col.Button, imgui.ImVec4(cfg.accr, cfg.accg, cfg.accb, 0.95))
-                imgui.PushStyleColor(imgui.Col.Text, imgui.ImVec4(0.05, 0.05, 0.06, 1))
+                imgui.PushStyleColor(imgui.Col.Button, imgui.ImVec4(BLUE[1], BLUE[2], BLUE[3], 1))
+                imgui.PushStyleColor(imgui.Col.Text, imgui.ImVec4(1, 1, 1, 1))
             end
             local hit = imgui.Button(label .. "###" .. id, imgui.ImVec2(w or -1, h or 52))
             if on then imgui.PopStyleColor(2) end
@@ -10899,14 +12950,7 @@ if imgui then
             return Race.open[key]
         end
 
-        -- chon che do, moi, tim tran nam o panel D1; o day chi con cai dat
         local sr = Race.srState()
-        if btn(T(L("MỞ PANEL D1")), "d1panel", -1, 64, true) then
-            menuOpen[0] = false; saveCfg(); Race.push("menu")
-        end
-        if btn("MOVIE MAKER", "botedit", -1, 64, true) then
-            menuOpen[0] = false; saveCfg(); Race.push("botedit")
-        end
 
         head("TRACK")
         imgui.TextWrapped(T(string.format(L("%s: %d điểm, %d clipping"), name, n, c)) .. "  [" .. (Race.isRaceTrack() and "RACE" or "DRIFT") .. "]")
@@ -10925,11 +12969,8 @@ if imgui then
             slider("sr_laps", 1, 10, "%.0f"); slider("sr_max", 2, 4, "%.0f"); check("sr_public"); check("sr_ghost")
         end
 
-        if fold("music", "NHẠC TRẬN ĐẤU") then
-            check("race_music")
-            slider("race_musicvol", 0, 1, "%.2f")
-            imgui.TextWrapped(T(L("Chép nhạc vào: gforce_music/wait (chờ trận) và gforce_music/race (đang đấu)")))
-        end
+        imgui.Separator()
+        if btn(T(L("NHẠC TRẬN ĐẤU")) .. "  >", "to_music") then hud.openTab = "music" end
         if fold("card", "THẺ VÀ NAMETAG") then
             Race.preview()          -- xem thu the doi thu trong luc chinh
             check("race_me"); check("race_opp")
@@ -10983,11 +13024,6 @@ if imgui then
         { "Racing Green", 0.16, 0.55, 0.34 }, { "Silver", 0.76, 0.78, 0.80 },
         { "Orange", 0.93, 0.48, 0.10 }, { "Purple", 0.52, 0.34, 0.76 },
     }
-    local BACKS = {
-        { "Graphite", 0.043, 0.043, 0.051 }, { "Carbon", 0.0, 0.0, 0.0 },
-        { "Wine", 0.11, 0.025, 0.04 }, { "Forest", 0.025, 0.08, 0.055 },
-        { "Steel", 0.11, 0.12, 0.13 }, { "Espresso", 0.09, 0.06, 0.04 },
-    }
     local function swatches(list, kr, kg, kb, id)
         local w = (imgui.GetContentRegionAvail().x - 10) / 2
         for i, c in ipairs(list) do
@@ -11003,29 +13039,6 @@ if imgui then
         slider("accr", 0.0, 1.0, "%.2f")
         slider("accg", 0.0, 1.0, "%.2f")
         slider("accb", 0.0, 1.0, "%.2f")
-        imgui.Separator()
-        imgui.TextDisabled(I18N.ui("hdr_bg"))
-        swatches(BACKS, "bgr", "bgg", "bgb", "bg")
-        slider("bgr", 0.0, 0.3, "%.3f")
-        slider("bgg", 0.0, 0.3, "%.3f")
-        slider("bgb", 0.0, 0.3, "%.3f")
-        slider("menualpha", 0.4, 1.0, "%.2f")
-        slider("fademin", 0.05, 1.0, "%.2f")
-        imgui.Separator()
-        check("bgimage")
-        slider("bgimgalpha", 0.1, 1.0, "%.2f")
-        imgui.TextWrapped(I18N.ui("bg_tip", skinBase()))
-        if not menuBg.tex then imgui.TextDisabled(I18N.ui("bg_none")) end
-        if wide("bg_reload") then menuBg.reload = true end   -- file doi thi tu nap ban moi
-        imgui.Separator()
-        -- kich thuoc bang: doi theo nut bam de thanh truot khong chay khoi ngon tay
-        for _, key in ipairs({ "menuw", "menuh" }) do
-            imgui.TextWrapped(I18N.ui(key) .. string.format(": %d%%", math.floor(ui[key][0] * 100 + 0.5)))
-            local w = (imgui.GetContentRegionAvail().x - 10) / 2
-            if imgui.Button("-###dec" .. key, imgui.ImVec2(w, 52)) then ui[key][0] = clamp(ui[key][0] - 0.04, 0.6, 0.98) end
-            imgui.SameLine()
-            if imgui.Button("+###inc" .. key, imgui.ImVec2(w, 52)) then ui[key][0] = clamp(ui[key][0] + 0.04, 0.6, 0.98) end
-        end
     end
     function PAGES.language(dp)
         for i = 1, #I18N.langs do
@@ -11039,103 +13052,133 @@ if imgui then
 
     imgui.OnFrame(function() return menuOpen[0] end, guard("menu", function(self, dp)
         if fonts.menu then imgui.PushFont(fonts.menu); dp.font = true end
-        if menuBg.reload then loadMenuBg() end
         if hud.openTab then tab = hud.openTab; hud.openTab = nil end
-        local hasImage = cfg.bgimage and menuBg.tex ~= nil
-        for name, c in pairs(palette(hasImage)) do color(name, c, dp) end
         local io = imgui.GetIO()
         local sw, sh = io.DisplaySize.x, io.DisplaySize.y
-        imgui.SetNextWindowPos(imgui.ImVec2(sw / 2, sh / 2), imgui.Cond.Always, imgui.ImVec2(0.5, 0.5))
-        imgui.SetNextWindowSize(imgui.ImVec2(sw * clamp(cfg.menuw, 0.6, 0.98), sh * clamp(cfg.menuh, 0.6, 0.98)), imgui.Cond.Always)
         local F = imgui.WindowFlags
         local dt = clamp(io.DeltaTime, 0, 0.1)
-        fade = fade + ((held and cfg.fademin or 1.0) - fade) * smooth(FADE_RATE, dt)
+        if os.clock() - lastDraw > 0.25 then fade, held = 0, nil end   -- vua mo: hien dan nhu bang chinh
+        lastDraw = os.clock()
+        fade = fade + ((held and 0.25 or 1.0) - fade) * smooth(10.0, dt)
         heldNow = nil
+        refreshUi()
         imgui.GetStyle().Alpha = fade
-        imgui.Begin("##driftcam_menu", menuOpen, F.NoTitleBar + F.NoResize + F.NoMove + F.NoScrollbar)
+        for name, c in pairs(SHEET) do color(name, c, dp) end
+
+        imgui.SetNextWindowPos(imgui.ImVec2(0, 0), imgui.Cond.Always)
+        imgui.SetNextWindowSize(imgui.ImVec2(sw, sh), imgui.Cond.Always)
+        imgui.Begin("##gf_sheet", menuOpen, F.NoTitleBar + F.NoResize + F.NoMove + F.NoScrollbar + F.NoBackground + F.NoSavedSettings)
         dp.win = true
-
-        if hasImage then        -- anh nen: cat vua khung, khong meo (PNG)
-            local p0, ws = imgui.GetWindowPos(), imgui.GetWindowSize()
-            local u, v = 0, 0
-            if menuBg.size and ws.y > 0 then
-                local ar, target = menuBg.size[1] / menuBg.size[2], ws.x / ws.y
-                if ar > target then u = (1 - target / ar) / 2 else v = (1 - ar / target) / 2 end
-            end
-            local bdl = imgui.GetWindowDrawList()
-            pcall(bdl.AddImage, bdl, menuBg.tex, p0, imgui.ImVec2(p0.x + ws.x, p0.y + ws.y),
-                imgui.ImVec2(u, v), imgui.ImVec2(1 - u, 1 - v), C(1, 1, 1, cfg.bgimgalpha * fade))
+        local dl = imgui.GetWindowDrawList()
+        local function V(x, y) return imgui.ImVec2(x, y) end
+        local function fillRect(x, y, w, h, c, round)
+            dl:AddRectFilled(V(x, y), V(x + w, y + h), C(c[1], c[2], c[3], (c[4] or 1) * fade), round)
         end
+        fillRect(0, 0, sw, sh, { 0, 0, 0, 0.2 }, 0)
 
-        -- tieu de
-        color("Text", mix(accent(), WHITE, 0.3), dp)
-        imgui.SetWindowFontScale(1.25)
-        imgui.Text("G-FORCE PROJECT")
+        local sub = Race.hubOk()       -- false = dang trong tran: hien them cot danh muc
+        local x0 = sw * 0.045
+        local W = sw * (sub and 0.68 or 0.8)     -- chua ben phai de xem xe / HUD
+        local ty, th = sh * 0.04, sh * 0.1
+
+        -- thanh tren
+        fillRect(x0, ty, W, th, BAR, 10)
+        local head = Race.art("driftcam_skins/menu_bg")     -- anh nen menu cu: lam dai tieu de
+        if head then
+            local keep = math.min(1, (th / W) / (414 / 736))
+            dl:AddImage(head, V(x0, ty), V(x0 + W, ty + th), V(0, 0.55 - keep / 2), V(1, 0.55 + keep / 2), C(1, 1, 1, 0.38 * fade))
+        end
+        local tx = x0 + th * 0.35
+        if sub then
+            imgui.SetCursorScreenPos(V(x0 + 6, ty + 6))
+            if tinted("<###back", th * 1.1, th - 12, BLUE, WHITE, dp) then
+                menuOpen[0] = false; saveCfg(); Race.openHub(1)
+            end
+            tx = x0 + th * 1.4
+        end
+        local title = "G-FORCE"
+        for _, t in ipairs(TABS) do
+            if t[1] == tab then title = tabName(t) end
+        end
+        imgui.SetWindowFontScale(1.35)
+        imgui.SetCursorScreenPos(V(tx, ty + (th - imgui.CalcTextSize(title).y) / 2))
+        color("Text", WHITE, dp); imgui.TextUnformatted(title); popColors(1, dp)
         imgui.SetWindowFontScale(1.0)
-        imgui.PopStyleColor(); dp.col = dp.col - 1
-        imgui.SameLine()
-        for _, t in ipairs(TABS) do
-            if t[1] == tab then imgui.TextDisabled("/  " .. tabName(t)) end
+        fillRect(tx, ty + th - 5, math.min(W * 0.3, th * 2), 5, YELLOW, 2)
+        imgui.SetCursorScreenPos(V(x0 + W - th - 6, ty + 6))
+        if tinted("X###close", th, th - 12, { 1, 1, 1, 0.1 }, WHITE, dp) then menuOpen[0] = false; saveCfg() end
+
+        local by, bh = sh * 0.165, sh * 0.7
+        local gap = sh * 0.014
+        local group = 1
+        for i, g in ipairs(GROUPS) do
+            for _, id in ipairs(g[2]) do if id == tab then group = i end end
         end
-        imgui.SameLine(imgui.GetWindowWidth() - 72)
-        if imgui.Button("X###close", imgui.ImVec2(56, 44)) then menuOpen[0] = false; saveCfg() end
-        imgui.Separator()
+        lastOf[group] = tab
 
-        local avail = imgui.GetContentRegionAvail()
-        local leftW = math.max(150, avail.x * 0.27)
-        local footer = 76
+        local function pick(id)
+            if id == "maps" then menuOpen[0] = false; saveCfg(); MapSel.open()
+            elseif id == "tune" then menuOpen[0] = false; saveCfg(); hud.tune.open()
+            else tab = id end
+        end
 
-        -- cot trai: danh muc
-        imgui.BeginChild("##dc_tabs", imgui.ImVec2(leftW, -footer), true)
+        -- cot trai: nhom
+        local leftW = math.max(170, W * 0.24)
+        imgui.SetCursorScreenPos(V(x0, by))
+        color("ChildBg", BAR, dp)
+        imgui.BeginChild("##gf_tabs", V(leftW, bh), true)
         dp.child = true
-        for _, t in ipairs(TABS) do
-            local on = (t[1] == tab)
-            local p = imgui.GetCursorScreenPos()
-            if t[1] == "race" then   -- muc D1: to, do, co vien
-                imgui.PushStyleColor(imgui.Col.Button, imgui.ImVec4(0.86, 0.08, 0.12, 1))
-                imgui.PushStyleColor(imgui.Col.ButtonHovered, imgui.ImVec4(0.96, 0.14, 0.18, 1))
-                imgui.PushStyleColor(imgui.Col.ButtonActive, imgui.ImVec4(0.65, 0.05, 0.08, 1))
-                imgui.PushStyleColor(imgui.Col.Text, imgui.ImVec4(1, 1, 1, 1))
-                if imgui.Button(tabName(t) .. "###tab_race", imgui.ImVec2(-1, 84)) then      -- D1 race = panel toan man hinh
-                    menuOpen[0] = false; saveCfg(); Race.push("menu")
-                end
-                if imgui.Button("MOVIE MAKER###tab_bot", imgui.ImVec2(-1, 84)) then       -- nut ngay duoi muc D1
-                    menuOpen[0] = false; saveCfg(); Race.push("botedit")
-                end
-                imgui.PopStyleColor(4)
-                local q = imgui.ImVec2(p.x + imgui.GetItemRectSize().x, p.y + 84)
-                imgui.GetWindowDrawList():AddRect(p, q, C(cfg.bd_r, cfg.bd_g, cfg.bd_b, 1), 6, 15, on and 6 or 3)
-            elseif button(tabName(t) .. "###tab_" .. t[1], -1, 54, on, dp) then
-                if t[1] == "maps" then menuOpen[0] = false; saveCfg(); MapSel.open()
-                else tab = t[1] end
-            end
-            if on and t[1] ~= "race" then      -- vach do kieu menu game dua
-                imgui.GetWindowDrawList():AddRectFilled(p, imgui.ImVec2(p.x + 6, p.y + 54), (cfg.accr > 0.6 and cfg.accg < 0.3) and C(1, 1, 1, 1) or C(0.80, 0.11, 0.13, 1))
+        for i, g in ipairs(GROUPS) do
+            local on = i == group
+            local iw = imgui.GetContentRegionAvail().x
+            local h = math.min(72, (imgui.GetWindowHeight() - 24) / #GROUPS - imgui.GetStyle().ItemSpacing.y)
+            if tinted(tabName({ "", g[1] }) .. "###grp" .. i, iw, h, on and YELLOW or PAPER, NAVY, dp) and not on then
+                tab = lastOf[i] or g[2][1]
+                if tab == "maps" or tab == "tune" then tab = g[2][1] end
             end
         end
         dp.child = false
         imgui.EndChild()
+        popColors(1, dp)
 
-        imgui.SameLine()
+        -- ben phai tren: cac muc trong nhom (toi da 3 nut moi hang)
+        local px, pw = x0 + leftW + gap, W - leftW - gap
+        local ids = GROUPS[group][2]
+        local per = math.min(#ids, 3)
+        local rows = math.ceil(#ids / per)
+        local chipW, chipH = (pw - gap * (per - 1)) / per, sh * 0.072
+        for i, id in ipairs(ids) do
+            local col_, row = (i - 1) % per, math.floor((i - 1) / per)
+            imgui.SetCursorScreenPos(V(px + col_ * (chipW + gap), by + row * (chipH + gap)))
+            local on = id == tab
+            if BY_ID[id] and tinted(tabName(BY_ID[id]) .. "###tab_" .. id, chipW, chipH, on and BLUE or PAPER, on and WHITE or NAVY, dp) then
+                pick(id)
+            end
+        end
+        local used = rows * (chipH + gap)
+        by, bh = by + used, bh - used
 
-        -- cot phai: dieu chinh (moi muc co vi tri cuon rieng)
-        imgui.BeginChild("##dc_page_" .. tab, imgui.ImVec2(0, -footer), true)
+        -- than trang: the giay (moi muc co vi tri cuon rieng)
+        imgui.SetCursorScreenPos(V(px, by))
+        imgui.BeginChild("##gf_page_" .. tab, V(pw, bh), true)
         dp.child = true
         PAGES[tab](dp)
         dp.child = false
         imgui.EndChild()
+        readUi()
 
         -- thanh duoi
-        readUi()
-        local w = imgui.GetContentRegionAvail().x
-        if imgui.Button(I18N.lbl("reset_all"), imgui.ImVec2(w * 0.4, 60)) then
+        local fy, fh = sh * 0.885, sh * 0.08
+        fillRect(x0, fy, W, fh, BAR, 10)
+        imgui.SetCursorScreenPos(V(x0 + 5, fy + 5))
+        if tinted(I18N.lbl("reset_all"), W * 0.4, fh - 10, { 1, 1, 1, 0.1 }, WHITE, dp) then
             local keepLang = cfg.lang
             for k, v in pairs(DEFAULT) do cfg[k] = v end
             cfg.lang = keepLang
             syncUi()
         end
-        imgui.SameLine()
-        if button(I18N.lbl("save_close"), -1, 60, true, dp) then
+        imgui.SetCursorScreenPos(V(x0 + W * 0.6 - 5, fy + 5))
+        if tinted(I18N.lbl("save_close"), W * 0.4, fh - 10, YELLOW, NAVY, dp) then
             menuOpen[0] = false
             saveCfg()
         end
@@ -11152,9 +13195,18 @@ if imgui then
     -- ===== nut menu noi (cho nguoi choi offline khong co khung chat) =====
     -- nho, trong suot, keo di cho khac duoc; cham 1 cai de mo menu. Luon hien ke ca khi di bo.
     -- nut FLYCAM noi: phia tren, giua khung chat va so tien
+    local function moveBtn(b, key, px, py, d, sw, sh)
+        local what, x, y = hud.drag(b, px, py, d, sw, sh)
+        if x then
+            cfg[key .. "_x"], cfg[key .. "_y"] = x, y
+            if ui then ui[key .. "_x"][0], ui[key .. "_y"][0] = x, y end
+            if what == "drop" then saveCfg() end
+        end
+        return what
+    end
     local camfab = { held = false }
     imgui.OnFrame(function()
-        return not menuOpen[0] and not FlyCam.on and not Intro.active() and not Street.isAfk()
+        return not menuOpen[0] and not Race.hubOpen() and not FlyCam.on and not hud.tune.isOpen() and not Intro.active() and not Street.isAfk()
     end, guard("camfab", function(self, dp)
         self.HideCursor = true
         local io = imgui.GetIO()
@@ -11172,8 +13224,7 @@ if imgui then
         imgui.SetCursorPos(imgui.ImVec2(0, 0))
         imgui.InvisibleButton("##camfab", imgui.ImVec2(d, d))
         local active = imgui.IsItemActive()
-        if active then camfab.held = true
-        elseif camfab.held then camfab.held = false; FlyCam.want = true end
+        if moveBtn(camfab, "cam", px, py, d, sw, sh) == "click" then FlyCam.want = true end
         local wp = imgui.GetWindowPos()
         local dl = imgui.GetWindowDrawList()
         local a = active and 0.95 or clamp(cfg.cam_alpha, 0.1, 1.0)
@@ -11187,9 +13238,46 @@ if imgui then
         imgui.End()
     end))
 
-    local fab = { held = false, moved = 0 }
+    local fpfab = {}
     imgui.OnFrame(function()
-        return not menuOpen[0] and not FlyCam.on and not (st.inCar and cfg.hud and cfg.fabhidecar) and not Intro.active() and not Street.isAfk()
+        return st.inCar and not menuOpen[0] and not Race.hubOpen() and not FlyCam.on and not Intro.active() and not Street.isAfk()
+    end, guard("fpfab", function(self, dp)
+        self.HideCursor = true
+        local io = imgui.GetIO()
+        local sw, sh = io.DisplaySize.x, io.DisplaySize.y
+        local d = 64 * clamp(cfg.fabsize, 0.4, 2.5)
+        local px, py = (sw - d) * clamp(cfg.fpv_x, 0, 100) / 100, (sh - d) * clamp(cfg.fpv_y, 0, 100) / 100
+        imgui.SetNextWindowPos(imgui.ImVec2(px, py), imgui.Cond.Always)
+        imgui.SetNextWindowSize(imgui.ImVec2(d, d), imgui.Cond.Always)
+        local W = imgui.WindowFlags
+        imgui.Begin("##gf_fpfab", nil, W.NoTitleBar + W.NoResize + W.NoScrollbar + W.NoSavedSettings + W.NoBackground + W.NoFocusOnAppearing + W.NoMove)
+        dp.win = true
+        imgui.SetCursorPos(imgui.ImVec2(0, 0))
+        imgui.InvisibleButton("##fpfab", imgui.ImVec2(d, d))
+        local active = imgui.IsItemActive()
+        if moveBtn(fpfab, "fpv", px, py, d, sw, sh) == "click" then
+            cfg.fpv = not cfg.fpv
+            if ui then ui.fpv[0] = cfg.fpv end
+            saveCfg()
+        end
+        local wp, dl = imgui.GetWindowPos(), imgui.GetWindowDrawList()
+        local a = active and 0.95 or clamp(cfg.cam_alpha, 0.1, 1.0)
+        local cx, cy = wp.x + d / 2, wp.y + d / 2
+        local on = cfg.fpv
+        dl:AddCircleFilled(imgui.ImVec2(cx, cy), d / 2 - 2, on and C(1, 0.62, 0.1, a) or C(cfg.accr * 0.78, cfg.accg * 0.78, cfg.accb * 0.78, a), 32)
+        local white = C(1, 1, 1, math.min(1.0, a + 0.25))     -- hinh vo lang
+        dl:AddCircle(imgui.ImVec2(cx, cy), d * 0.25, white, 32, math.max(2, d * 0.06))
+        dl:AddCircleFilled(imgui.ImVec2(cx, cy), d * 0.07, white)
+        for _, v in ipairs({ { -0.25, 0 }, { 0.25, 0 }, { 0, 0.25 } }) do
+            dl:AddLine(imgui.ImVec2(cx, cy), imgui.ImVec2(cx + d * v[1], cy + d * v[2]), white, math.max(2, d * 0.05))
+        end
+        dp.win = false
+        imgui.End()
+    end))
+
+    local fab = {}
+    imgui.OnFrame(function()
+        return not menuOpen[0] and not Race.hubOpen() and not FlyCam.on and not (st.inCar and cfg.hud and cfg.fabhidecar) and not Intro.active() and not Street.isAfk()
     end, guard("fab", function(self, dp)
         self.HideCursor = true
         local io = imgui.GetIO()
@@ -11207,8 +13295,7 @@ if imgui then
         imgui.SetCursorPos(imgui.ImVec2(0, 0))
         imgui.InvisibleButton("##dcfab", imgui.ImVec2(d, d))
         local active = imgui.IsItemActive()
-        if active then fab.held = true
-        elseif fab.held then fab.held = false; menuOpen[0] = true end
+        if moveBtn(fab, "menu", px, py, d, sw, sh) == "click" then hud.openMain() end
 
         local wp = imgui.GetWindowPos()
         local dl = imgui.GetWindowDrawList()
@@ -11320,7 +13407,7 @@ if imgui then
         end
 
         imgui.OnFrame(function()
-            local show = not menuOpen[0] and not FlyCam.on and not st.inCar and not Intro.active() and not Street.isAfk()
+            local show = not menuOpen[0] and not Race.hubOpen() and not FlyCam.on and not st.inCar and not Intro.active() and not Street.isAfk()
             if not show then E.open = false end
             return show
         end, guard("emote", function(self, dp)
@@ -11381,8 +13468,7 @@ if imgui then
             imgui.SetCursorPos(imgui.ImVec2(0, 0))
             imgui.InvisibleButton("##gfemobtn", imgui.ImVec2(d, d))
             local active = imgui.IsItemActive()
-            if active then E.held = true
-            elseif E.held then E.held = false; E.open, E.t = true, t end
+            if moveBtn(E, "emo", px, py, d, sw, sh) == "click" then E.open, E.t = true, t end
             local wp = imgui.GetWindowPos()
             local dl = imgui.GetWindowDrawList()
             local cx, cy = wp.x + d / 2, wp.y + d / 2
@@ -11479,22 +13565,6 @@ if imgui then
         end
         return ok, tex
     end
-    loadMenuBg = function()
-        menuBg.reload = false
-        menuBg.tex, menuBg.size = nil, nil
-        for _, fn in ipairs({ "menu_bg.png", "menu_bg.jpg", "menu_bg.jpeg" }) do
-            local path = skinBase() .. fn
-            if fileExists(path) then
-                local ok, tex = createTex(path)
-                if ok and tex then
-                    menuBg.tex = tex
-                    local w, h = pngSize(path)
-                    if w and h and w > 0 and h > 0 then menuBg.size = { w, h } end
-                    return
-                end
-            end
-        end
-    end
 
     -- phai goi trong OnFrame (luong render). Anh thieu -> tu dong dung ban ve vector.
     local function loadTextures()
@@ -11562,7 +13632,7 @@ if imgui then
 
     local function doReload()
         skin.reload = false
-        if skin.force then skin.force = false; forgetTextures(); menuBg.reload = true end
+        if skin.force then skin.force = false; forgetTextures() end
         skin.L = loadLayout(skin.name)
         loadTextures()
     end
@@ -11829,7 +13899,7 @@ if imgui then
         imgui.PopStyleVar()
     end))
 
-    imgui.OnFrame(function() return hud.visible and cfg.hud and not Intro.active() and not Street.isAfk() end, guard("hud", function(self, dp)
+    imgui.OnFrame(function() return hud.visible and cfg.hud and not Race.hubOpen() and not Intro.active() and not Street.isAfk() end, guard("hud", function(self, dp)
         if skin.reload then doReload() end
         local tex = skin.tex
         local L = { w = 460, h = 150, btn_x = 8 + cfg.hm_x, btn_y = 34 + cfg.hm_y, btn_w = 36, btn_h = 28 }
@@ -11948,7 +14018,7 @@ if imgui then
         do
             local bw, bh = L.btn_w * sc, L.btn_h * sc
             imgui.SetCursorPos(imgui.ImVec2(L.btn_x * sc, L.btn_y * sc))
-            if imgui.InvisibleButton("##dcmenu", imgui.ImVec2(bw, bh)) then menuOpen[0] = true end
+            if imgui.InvisibleButton("##dcmenu", imgui.ImVec2(bw, bh)) then hud.openMain() end
             local a0 = imgui.ImVec2(wp.x + L.btn_x * sc, wp.y + L.btn_y * sc)
             local a1 = imgui.ImVec2(a0.x + bw, a0.y + bh)
             local pressed = imgui.IsItemActive()
@@ -12109,13 +14179,18 @@ local function cmd(arg)
     local k, v = arg:match("^(%S+)%s*(%S*)")
     if k == "intro" then hud.playIntro = true; return
     elseif k == "fly" then FlyCam.want = not FlyCam.on; return
+    elseif k == "tilt" then
+        cfg.tilt_on = not cfg.tilt_on
+        if ui then ui.tilt_on[0] = cfg.tilt_on end
+        saveCfg(); return
+    elseif k == "tune" then hud.tune.open(); if menuOpen then menuOpen[0] = false end; return
     elseif k == "afk" then Street.wantAfk = true; return
     elseif k == "help" then
         if menuOpen then hud.openTab = "help"; menuOpen[0] = true else say(I18N.chat("msg_nomimgui")) end
         return
     end
     if not k then
-        if menuOpen then menuOpen[0] = not menuOpen[0]
+        if menuOpen then hud.openMain()
         else say(I18N.chat("msg_nomimgui")) end
         return
     elseif k == "toggle" then
@@ -12275,10 +14350,1063 @@ local function safe(name, fn, ...)
     end
 end
 
+-- vuot nua tren man hinh de xoay camera; khong chan cham nen game van nhan binh thuong
+function st.lookTouch(kind, id, x, y)
+    local L = st.look
+    local okMl, ml = pcall(require, "monetloader")
+    local ev = okMl and ml.touch_events or {}
+    local PUSH, POP, MOVE = ev.PUSH or ev.TOUCH_PUSH or 2, ev.POP or ev.TOUCH_POP or 1, ev.MOVE or ev.TOUCH_MOVE or 3
+    if kind == POP then
+        if L.id == id then L.id, L.drag = nil, false end
+        return
+    end
+    if not (x and y and cfg.look_on and cfg.enabled and st.inCar) or FlyCam.on or gamePaused()
+        or (menuOpen and menuOpen[0]) then return end
+    local sw, sh = getScreenResolution()
+    if kind == PUSH then
+        if L.id == id then L.id, L.drag = nil, false end
+        if L.id or y > sh * 0.62 or hud.tune.hit(x, y) or (hud.chat and hud.chat.hit(x, y)) then return end      -- phia duoi la nut lai / ga
+        local sc = clamp(cfg.hudscale, 0.3, 3.0)
+        if cfg.hud and x >= cfg.hudx and x <= cfg.hudx + 460 * sc and y >= cfg.hudy and y <= cfg.hudy + 150 * sc then return end
+        L.id, L.x, L.y, L.drag = id, x, y, false
+    elseif kind == MOVE and L.id == id then
+        if not L.drag then
+            if imgui and imgui.GetIO().WantCaptureMouse then L.id = nil; return end
+            if math.abs(x - L.x) + math.abs(y - L.y) < sh * 0.02 then return end
+            L.drag, L.x, L.y = true, x, y
+            return
+        end
+        L.yaw = normAngle(L.yaw + (x - L.x) / sw * 270 * cfg.look_sens)
+        L.x, L.y = x, y
+    end
+end
+
+-- keo tha nut noi: tra ve "drag"/"drop" + vi tri (%), hoac "click". Goi ngay sau InvisibleButton.
+function hud.drag(b, px, py, d, sw, sh)
+    local m = imgui.GetIO().MousePos
+    local mx, my = m.x, m.y
+    local valid = mx >= 0 and my >= 0 and mx <= sw and my <= sh   -- bo toa do rac khi nhac tay (nut nhay ve goc)
+    local function pos()
+        return clamp(b.x, 0, sw - d) / (sw - d) * 100, clamp(b.y, 0, sh - d) / (sh - d) * 100
+    end
+    if imgui.IsItemActive() then
+        if not b.held then
+            if valid then b.held, b.moved, b.mx, b.my, b.px, b.py = true, false, mx, my, px, py end
+        elseif valid then
+            local dx, dy = mx - b.mx, my - b.my
+            if b.moved or math.abs(dx) + math.abs(dy) > sh * 0.025 then
+                b.moved, b.x, b.y = true, b.px + dx, b.py + dy
+                return "drag", pos()
+            end
+        end
+    elseif b.held then
+        b.held = false
+        if b.moved then b.moved = false; return "drop", pos() end
+        return "click"
+    end
+end
+
+-- ===================== G-FORCE CHAT (gop tu gforce_chat.lua) =====================
+-- gan vao hud.chat de khong ton them local cua LuaJIT
+hud.chat = (function()
+local M = {}
+if not imgui then
+    M.run, M.touch, M.hit = function() end, function() end, function() return false end
+    return M
+end
+local CHAT_TR = {
+    ["DO NOT REPEAT - bạn đã gửi câu này quá "] = { "JANGAN SPAM - kamu mengirim ini lebih dari ", "DO NOT REPEAT - you sent this more than ", "HUWAG ULITIN - naipadala mo ito nang higit sa " },
+    [" lần"] = { " kali", " times", " beses" },
+    ["Bạn"] = { "Kamu", "You", "Ikaw" },
+    ["Đã copy link"] = { "Link disalin", "Link copied", "Nakopya ang link" },
+    ["Không gọi được lệnh, hãy gõ "] = { "Perintah gagal, ketik ", "Command failed, type ", "Hindi tumakbo, i-type ang " },
+    ["HỒ SƠ"] = { "PROFIL", "PROFILE", "PROFILE" },
+    ["Điểm: %d    Ping: %d"] = { "Skor: %d    Ping: %d", "Score: %d    Ping: %d", "Puntos: %d    Ping: %d" },
+    ["Cách bạn %.0f m  -  %s"] = { "%.0f m darimu  -  %s", "%.0f m away  -  %s", "%.0f m ang layo  -  %s" },
+    ["đang lái xe"] = { "sedang menyetir", "driving", "nagmamaneho" },
+    ["đang đi bộ"] = { "berjalan kaki", "on foot", "naglalakad" },
+    ["Không ở gần bạn"] = { "Tidak di dekatmu", "Not near you", "Wala sa malapit" },
+    ["  (bấm để copy)"] = { "  (ketuk untuk salin)", "  (tap to copy)", "  (i-tap para kopyahin)" },
+    ["THÁCH DRIFT"] = { "TANTANG DRIFT", "DRIFT CHALLENGE", "HAMON SA DRIFT" },
+    ["MỜI ĐUA"] = { "AJAK BALAP", "INVITE TO RACE", "YAYAIN SA KARERA" },
+    ["VẪY CHÀO"] = { "LAMBAI", "WAVE", "KUMAWAY" },
+    ["BỎ CHẶN CHAT"] = { "BUKA BLOKIR CHAT", "UNBLOCK CHAT", "I-UNBLOCK ANG CHAT" },
+    ["CHẶN CHAT"] = { "BLOKIR CHAT", "BLOCK CHAT", "I-BLOCK ANG CHAT" },
+    ["Ghi chú riêng (chỉ bạn thấy):"] = { "Catatan pribadi (hanya kamu):", "Private note (only you see it):", "Pribadong tala (ikaw lang):" },
+    ["Chung"] = { "Umum", "Global", "Lahat" },
+    ["Riêng"] = { "Pribadi", "Private", "Pribado" },
+    ["Mua bán"] = { "Jual beli", "Trade", "Bentahan" },
+    ["Gần"] = { "Dekat", "Nearby", "Malapit" },
+    ["MÀU NHẤN"] = { "WARNA AKSEN", "ACCENT COLOR", "KULAY" },
+    ["KHUNG"] = { "KOTAK", "BOX", "KAHON" },
+    ["Cỡ chữ"] = { "Ukuran teks", "Text size", "Laki ng teks" },
+    ["Bề ngang"] = { "Lebar", "Width", "Lapad" },
+    ["Chiều cao"] = { "Tinggi", "Height", "Taas" },
+    ["Dời ngang"] = { "Geser X", "Move X", "Ilipat X" },
+    ["Dời dọc"] = { "Geser Y", "Move Y", "Ilipat Y" },
+    ["Độ đậm nền"] = { "Latar", "Background", "Background" },
+    ["HIỂN THỊ"] = { "TAMPILAN", "DISPLAY", "DISPLAY" },
+    ["Số tin"] = { "Jumlah pesan", "Messages", "Bilang ng mensahe" },
+    ["Ẩn nền (s)"] = { "Sembunyikan latar (s)", "Hide background (s)", "Itago ang background (s)" },
+    ["Ẩn chữ (s)"] = { "Sembunyikan teks (s)", "Hide text (s)", "Itago ang teks (s)" },
+    ["Gửi không dấu"] = { "Kirim tanpa diakritik", "Send without accents", "Ipadala nang walang tuldik" },
+    ["Dọn chat gốc"] = { "Bersihkan chat asli", "Clear original chat", "Linisin ang orihinal na chat" },
+    ["KHÁC"] = { "LAINNYA", "OTHER", "IBA PA" },
+    ["Mở lại tab "] = { "Buka lagi tab ", "Reopen tab ", "Buksan muli ang tab " },
+    ["Xoá tin của tab này"] = { "Hapus pesan tab ini", "Clear this tab", "Burahin ang tab na ito" },
+    ["Đóng"] = { "Tutup", "Close", "Isara" },
+    ["XEM HỒ SƠ "] = { "LIHAT PROFIL ", "VIEW PROFILE ", "TINGNAN ANG PROFILE " },
+    ["GỬI"] = { "KIRIM", "SEND", "IPADALA" },
+    ["Đang nhắn riêng: "] = { "Pesan pribadi ke: ", "Private message to: ", "Pribadong mensahe kay: " },
+    ["Chạm để nhắn tin..."] = { "Ketuk untuk mengetik...", "Tap to type...", "I-tap para mag-type..." },
+}
+local function T(s)
+    local e, n = CHAT_TR[s], I18N.cur()
+    if e and n ~= 3 then s = e[n == 4 and 3 or n] end
+    if not I18N.vn then s = I18N.strip(s) end
+    return s
+end
+local pbtn = {}
+-- an chat khi dang mo menu / intro / AFK / bang D1 / fly cam
+local function hidden()
+    return (menuOpen and menuOpen[0]) or Intro.active() or Street.isAfk() or Race.hubOpen() or FlyCam.on
+end
+local imgui = require("mimgui")
+local ffi = require("ffi")
+local hasEv, ev = pcall(require, "samp.events")
+if not hasEv then hasEv, ev = pcall(require, "lib.samp.events") end
+
+local DIR = getWorkingDirectory() .. "/gforce_chat/"
+local CFG = {
+    hide_original = true,    -- an chat goc cua SAMP
+    scale = 1.0,             -- co chu / co khung (0.6 - 1.8)
+    width = 0.52,            -- be ngang khung, theo man hinh
+    posx = 0.19,             -- mep trai khung (chua cho ban do)
+    posy = 0.01,
+    lines = 6,               -- so tin hien luc thuong
+    bg = 0.45,               -- do dam nen
+    height = 0.3,            -- chieu cao toi da khung tin, theo man hinh
+    barfade = 0,             -- sau may giay khong cham thi an nen va thanh tab (0 = khong an)
+    msgfade = 0,             -- sau may giay thi an ca chu (0 = giu chu)
+    visible = true,          -- bat / tat chat
+    btnx = -1, btny = -1,    -- vi tri nut bat / tat (%), -1 = canh khung chat
+    wipe_original = false,   -- day dong chat goc ra khoi khung
+    accent = 1,              -- mau nhan giao dien (1-4)
+    no_accent = true,        -- gui khong dau de nguoi khong dung script van doc duoc
+    pm_cmd = "/pm %d %s",    -- lenh nhan rieng cua server
+}
+local MAX_REPEAT, REPEAT_WINDOW, KEEP = 6, 300, 120
+
+local function now()
+    if type(getGameTimer) == "function" then return getGameTimer() / 1000 end
+    return os.clock()
+end
+local function loadCfg()
+    local f = io.open(DIR .. "config.txt", "r")
+    if not f then return end
+    for line in f:lines() do
+        local k, v = line:gsub("\r", ""):match("^([%w_]+)=(.*)$")
+        if k and CFG[k] ~= nil then
+            if type(CFG[k]) == "boolean" then CFG[k] = v == "true"
+            elseif type(CFG[k]) == "number" then CFG[k] = tonumber(v) or CFG[k]
+            else CFG[k] = v end
+        end
+    end
+    f:close()
+end
+local function saveCfg()
+    if createDirectory then createDirectory(DIR) end
+    local f = io.open(DIR .. "config.txt", "w")
+    if not f then return end
+    for k, v in pairs(CFG) do f:write(k, "=", tostring(v), "\n") end
+    f:close()
+end
+
+-- ================= chu =================
+local function isUtf8(s)
+    local i, n = 1, #s
+    while i <= n do
+        local c = s:byte(i)
+        local len = c < 128 and 1 or (c >= 194 and c < 224) and 2 or (c >= 224 and c < 240) and 3 or (c >= 240 and c < 245) and 4
+        if not len then return false end
+        for k = i + 1, i + len - 1 do
+            local d = s:byte(k)
+            if not d or d < 128 or d > 191 then return false end
+        end
+        i = i + len
+    end
+    return true
+end
+local function toUtf8(s)       -- chi doi byte le (Latin-1), giu nguyen chu UTF-8 dung; bo ky tu bi cat cuoi tin
+    local out, i, n, utf = {}, 1, #s, false
+    while i <= n do
+        local c = s:byte(i)
+        local len = c < 128 and 1 or (c >= 194 and c <= 223) and 2 or (c >= 224 and c <= 239) and 3 or (c >= 240 and c <= 244) and 4 or 0
+        local k = 1
+        while k < len and i + k <= n and s:byte(i + k) >= 128 and s:byte(i + k) < 192 do k = k + 1 end
+        if len > 0 and k == len then
+            out[#out + 1], i, utf = s:sub(i, i + len - 1), i + len, utf or len > 1
+        elseif len > 1 and (k > 1 or utf) and i + k > n then
+            break
+        else
+            out[#out + 1], i = string.char(192 + math.floor(c / 64), 128 + c % 64), i + 1
+        end
+    end
+    return table.concat(out)
+end
+local ACCENTS = {
+    a = "àáảãạăằắẳẵặâầấẩẫậ", e = "èéẻẽẹêềếểễệ", i = "ìíỉĩị", o = "òóỏõọôồốổỗộơờớởỡợ", u = "ùúủũụưừứửữự", y = "ỳýỷỹỵ", d = "đ",
+    A = "ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬ", E = "ÈÉẺẼẸÊỀẾỂỄỆ", I = "ÌÍỈĨỊ", O = "ÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢ", U = "ÙÚỦŨỤƯỪỨỬỮỰ", Y = "ỲÝỶỸỴ", D = "Đ",
+}
+local PLAIN = {}
+for base, list in pairs(ACCENTS) do
+    for ch in list:gmatch("[\194-\244][\128-\191]+") do PLAIN[ch] = base end
+end
+local function strip(s) return (s:gsub("[\194-\244][\128-\191]+", PLAIN)) end
+
+local function findLink(word)
+    local s = word:match("https?://%S+") or word:match("www%.%S+") or word:match("discord%.gg/%S+")
+    return s and (s:gsub("[%.,%)%]!]+$", ""))
+end
+
+-- ================= kho tin nhan =================
+local chat = { main = {}, trade = {}, dm = {}, near = {}, server = {} }
+local unread = { main = 0, trade = 0, dm = 0, near = 0, server = 0 }
+local names = {}                       -- id -> ten (de hien DM)
+local open = imgui.new.bool(false)
+local lastUse, lastMsg = 0, 0
+local tab, peer, scrollDown = "main", nil, true
+
+local function add(list, kind, m)
+    if not m.out then lastMsg = now() end
+    local last = list[#list]
+    if last and last.who == m.who and last.text == m.text and last.out == m.out then
+        last.times = (last.times or 1) + 1          -- gop tin lap: hien xN
+    else
+        list[#list + 1] = { who = m.who, text = m.text, color = m.color, out = m.out, time = os.date("%H:%M"), id = m.id }
+        if #list > KEEP then table.remove(list, 1) end
+    end
+    if tab ~= kind and not m.out then unread[kind] = unread[kind] + 1 end
+    if tab == kind then scrollDown = true end
+end
+local function thread(id)
+    chat.dm[id] = chat.dm[id] or {}
+    return chat.dm[id]
+end
+
+local function isTrade(text)
+    local s = " " .. strip(text):lower() .. " "
+    for _, k in ipairs({ "[trade]", " wts ", " wtb ", " wtt ", " trade ", " mua ", " ban xe", " ban nha", " ban acc", " doi xe" }) do
+        if s:find(k, 1, true) then return true end
+    end
+    return false
+end
+local function myName()
+    local ok, found, id = pcall(sampGetPlayerIdByCharHandle, PLAYER_PED)
+    if ok and found then return sampGetPlayerNickname(id), id end
+end
+
+-- ================= ho so: ghi chu + chan chat (luu theo ten) =================
+local info, infoLoaded = {}, false          -- ten -> { mute, note }
+local function infoOf(name)
+    if not infoLoaded then
+        infoLoaded = true
+        local f = io.open(DIR .. "notes.txt", "r")
+        if f then
+            for line in f:lines() do
+                local n, m, t = line:gsub("\r", ""):match("^(%S+)\t([01])\t(.*)$")
+                if n then info[n] = { mute = m == "1", note = t } end
+            end
+            f:close()
+        end
+    end
+    info[name] = info[name] or { mute = false, note = "" }
+    return info[name]
+end
+local function saveInfo()
+    if createDirectory then createDirectory(DIR) end
+    local f = io.open(DIR .. "notes.txt", "w")
+    if not f then return end
+    for n, v in pairs(info) do
+        if v.mute or v.note ~= "" then f:write(n, "\t", v.mute and "1" or "0", "\t", v.note, "\n") end
+    end
+    f:close()
+end
+
+local function receive(who, id, text, color)
+    if not text:find("[%w\128-\255]") then return end
+    if who ~= "" and infoOf(who).mute then return end
+    local m = { who = who, id = id, text = text, color = color }
+    add(chat.main, "main", m)
+    if isTrade(text) then add(chat.trade, "trade", m) end
+    local me, myId = myName()
+    if who == "" then add(chat.server, "server", m) end
+    if id and myId then
+        local okn, found, ped = pcall(sampGetCharHandleBySampPlayerId, id)
+        if id == myId then add(chat.near, "near", m)
+        elseif okn and found and doesCharExist(ped) then
+            local x, y, z = getCharCoordinates(ped)
+            local a, b, c = getCharCoordinates(PLAYER_PED)
+            if (x - a) ^ 2 + (y - b) ^ 2 + (z - c) ^ 2 < 30 * 30 then add(chat.near, "near", m) end
+        end
+    end
+end
+
+-- "PM from Ten(12): ..." / "PM to Ten (ID 12): ..."; tra ve id, ten, noi dung, la tin minh gui
+local function parsePm(text)
+    local head = text:match("^(.-):")
+    if not head or not (head:match("%f[%a][Pp][Mm]%f[%A]") or head:lower():match("whisper")) then return nil end
+    local name, id, body = text:match("([%w_%[%]%.%$@=]+)%s*%(%s*I?D?%s*:?%s*(%d+)%s*%)%s*:%s*(.*)$")
+    if not id then return nil end
+    local low = head:lower()
+    local out = low:match("%f[%a]to%f[%A]") or low:match("sent") or low:match("gui toi") or low:match("den%f[%A]")
+    return tonumber(id), name, body, out ~= nil
+end
+
+if hasEv then
+    function ev.onServerMessage(color, text)
+        if text:find("#GF1 ", 1, true) then return end          -- tin ngam cua GForce: de mod xu ly
+        if text == " " then return end
+        local raw = toUtf8(text)
+        local tag = raw:match("^{(%x%x%x%x%x%x)}")
+        local rgb = tag and tonumber(tag, 16) or math.floor((color % 4294967296) / 256)
+        local clean = raw:gsub("{%x%x%x%x%x%x}", "")
+        local id, name, body, out = parsePm(clean)
+        if id then
+            names[id] = name
+            if not out and not infoOf(name).mute then add(thread(id), "dm", { who = name, id = id, text = body }) end  -- tin di da them luc bam gui
+        else
+            receive("", nil, clean, rgb)
+        end
+        if CFG.hide_original and CFG.visible then return false end
+    end
+    function ev.onChatMessage(playerId, text)
+        if text:find("#GF1 ", 1, true) then return end
+        local ok, name = pcall(sampGetPlayerNickname, playerId)
+        local okc, c = pcall(sampGetPlayerColor, playerId)
+        receive(ok and name or ("ID " .. playerId), playerId, (toUtf8(text):gsub("{%x%x%x%x%x%x}", "")),
+            okc and c % 16777216 or 0xFFFFFF)
+        if CFG.hide_original and CFG.visible then return false end
+    end
+end
+
+-- ================= gui =================
+local sent = {}
+local function allowed(text)
+    local key = strip(text):lower():gsub("%s+", " "):match("^ ?(.-) ?$")
+    local now, e = os.time(), sent[key]
+    if not e or now - e.at > REPEAT_WINDOW then e = { n = 0 }; sent[key] = e end
+    e.n, e.at = e.n + 1, now
+    return e.n <= MAX_REPEAT
+end
+local warn, warnUntil = "", 0
+local function send(text)
+    text = text:match("^%s*(.-)%s*$")
+    if text == "" then return false end
+    local command = text:sub(1, 1) == "/"
+    if not command and not allowed(text) then
+        warn, warnUntil = T("DO NOT REPEAT - bạn đã gửi câu này quá ") .. MAX_REPEAT .. T(" lần"), now() + 4
+        return false
+    end
+    local out = CFG.no_accent and strip(text) or text
+    if command then sampSendChat(out)
+    elseif tab == "dm" then
+        if not peer then return false end
+        sampSendChat(string.format(CFG.pm_cmd, peer, out):sub(1, 128))
+        add(thread(peer), "dm", { who = T("Bạn"), text = text, out = true })
+    else
+        if tab == "trade" and not isTrade(out) then out = "[TRADE] " .. out end
+        sampSendChat(out:sub(1, 128))
+    end
+    scrollDown = true
+    return true
+end
+
+-- ================= icon ve bang net (khong can font emoji) =================
+local FADE = 1
+local function col(r, g, b, a) return imgui.ColorConvertFloat4ToU32(imgui.ImVec4(r / 255, g / 255, b / 255, (a or 255) / 255 * FADE)) end
+local V = imgui.ImVec2
+local function face(d, x, y, s, mouth)
+    local c, r = V(x + s / 2, y + s / 2), s / 2
+    local ink = col(60, 40, 10)
+    d:AddCircleFilled(c, r, col(255, 204, 50), 24)
+    d:AddCircleFilled(V(x + s * 0.34, y + s * 0.38), s * 0.07, ink, 8)
+    d:AddCircleFilled(V(x + s * 0.66, y + s * 0.38), s * 0.07, ink, 8)
+    if mouth == "smile" then
+        d:AddLine(V(x + s * 0.28, y + s * 0.62), V(x + s * 0.5, y + s * 0.76), ink, s * 0.08)
+        d:AddLine(V(x + s * 0.5, y + s * 0.76), V(x + s * 0.72, y + s * 0.62), ink, s * 0.08)
+    elseif mouth == "sad" then
+        d:AddLine(V(x + s * 0.3, y + s * 0.76), V(x + s * 0.5, y + s * 0.64), ink, s * 0.08)
+        d:AddLine(V(x + s * 0.5, y + s * 0.64), V(x + s * 0.7, y + s * 0.76), ink, s * 0.08)
+    else
+        d:AddCircleFilled(V(x + s * 0.5, y + s * 0.7), s * 0.16, ink, 12)
+    end
+end
+local ICONS = {
+    smile = function(d, x, y, s) face(d, x, y, s, "smile") end,
+    sad   = function(d, x, y, s) face(d, x, y, s, "sad") end,
+    wow   = function(d, x, y, s) face(d, x, y, s, "wow") end,
+    heart = function(d, x, y, s)
+        local red = col(235, 60, 90)
+        d:AddCircleFilled(V(x + s * 0.32, y + s * 0.36), s * 0.23, red, 16)
+        d:AddCircleFilled(V(x + s * 0.68, y + s * 0.36), s * 0.23, red, 16)
+        d:AddTriangleFilled(V(x + s * 0.1, y + s * 0.44), V(x + s * 0.9, y + s * 0.44), V(x + s * 0.5, y + s * 0.92), red)
+    end,
+    fire = function(d, x, y, s)
+        d:AddCircleFilled(V(x + s * 0.5, y + s * 0.66), s * 0.3, col(255, 110, 30), 20)
+        d:AddTriangleFilled(V(x + s * 0.22, y + s * 0.58), V(x + s * 0.78, y + s * 0.58), V(x + s * 0.56, y + s * 0.04), col(255, 110, 30))
+        d:AddCircleFilled(V(x + s * 0.5, y + s * 0.74), s * 0.16, col(255, 220, 60), 16)
+    end,
+    like = function(d, x, y, s)
+        local c = col(80, 170, 255)
+        d:AddRectFilled(V(x + s * 0.1, y + s * 0.46), V(x + s * 0.26, y + s * 0.9), c, 2)
+        d:AddRectFilled(V(x + s * 0.32, y + s * 0.44), V(x + s * 0.88, y + s * 0.9), c, s * 0.12)
+        d:AddRectFilled(V(x + s * 0.4, y + s * 0.08), V(x + s * 0.58, y + s * 0.5), c, s * 0.08)
+    end,
+}
+local ICON_ORDER = { "smile", "sad", "wow", "heart", "fire", "like" }
+
+-- ================= sticker dong =================
+local gifs, gifNames, gifsLoaded = {}, {}, false
+local function loadGifs()
+    if gifsLoaded then return end
+    gifsLoaded = true
+    local ok, lfs = pcall(require, "lfs")
+    if not ok then return end
+    pcall(function()
+        for name in lfs.dir(DIR .. "gifs/") do
+            if name:match("^[%w_]+$") then
+                local frames = {}
+                for i = 1, 60 do
+                    local path = DIR .. "gifs/" .. name .. "/" .. i .. ".png"
+                    local f = io.open(path, "rb")
+                    if not f then break end
+                    f:close()
+                    local okt, tex = pcall(imgui.CreateTextureFromFile, path)
+                    if okt and tex then frames[#frames + 1] = tex end
+                end
+                if #frames > 0 then gifs[name] = frames; gifNames[#gifNames + 1] = name end
+            end
+        end
+    end)
+    table.sort(gifNames)
+end
+local function frameOf(name) local f = gifs[name]; return f[math.floor(now() * 10) % #f + 1] end
+
+-- ================= ve =================
+local font
+local function rgbVec(rgb)
+    local r, g, b = math.floor(rgb / 65536) % 256, math.floor(rgb / 256) % 256, rgb % 256
+    if r + g + b < 150 then r, g, b = 170, 170, 170 end
+    return imgui.ImVec4(r / 255, g / 255, b / 255, 1)
+end
+-- xep tung tu, tu xuong dong; link bam de copy; :ten: thanh icon / sticker
+local function drawMessage(i, m)
+    local line = imgui.GetTextLineHeight()
+    local space = imgui.CalcTextSize(" ").x
+    local right = imgui.GetWindowWidth() - 24
+    local used = 0
+    local function place(w)
+        if used > 0 and used + space + w <= right then imgui.SameLine(0, space); used = used + space + w
+        else used = w end
+    end
+    local function word(s, color)
+        place(imgui.CalcTextSize(s).x)
+        imgui.PushStyleColor(imgui.Col.Text, color)
+        imgui.TextUnformatted(s)
+        imgui.PopStyleColor()
+    end
+    local white = imgui.ImVec4(0.95, 0.96, 1, 1)
+    word(m.time, imgui.ImVec4(0.55, 0.58, 0.68, 1))
+    if m.who ~= "" then
+        word(m.who .. (m.id and ("(" .. m.id .. ")") or "") .. ":", rgbVec(m.color or 0x7FD0FF))
+    end
+    local base = m.who == "" and rgbVec(m.color or 0xFFFFFF) or white
+    local n = 0
+    for token in m.text:gmatch("%S+") do
+        n = n + 1
+        local code = token:match("^:([%w_]+):$")
+        local link = findLink(token)
+        if code and ICONS[code] then
+            place(line)
+            local p = imgui.GetCursorScreenPos()
+            ICONS[code](imgui.GetWindowDrawList(), p.x, p.y, line)
+            imgui.Dummy(V(line, line))
+        elseif code and gifs[code] then
+            place(line * 3)
+            imgui.Image(frameOf(code), V(line * 3, line * 3))
+        elseif link then
+            place(imgui.CalcTextSize(token).x + 8)
+            imgui.PushStyleColor(imgui.Col.Text, imgui.ImVec4(0.35, 0.72, 1, 1))
+            if imgui.SmallButton(token .. "##l" .. i .. "_" .. n) and setClipboardText then
+                setClipboardText(link)
+                warn, warnUntil = T("Đã copy link"), now() + 2
+            end
+            imgui.PopStyleColor()
+        else
+            while imgui.CalcTextSize(token).x > right and #token > 8 do      -- tu qua dai: cat bot
+                local cut = math.floor(#token / 2)
+                while cut > 1 and (token:byte(cut + 1) or 0) >= 128 and token:byte(cut + 1) < 192 do cut = cut - 1 end
+                word(token:sub(1, cut), base)
+                token = token:sub(cut + 1)
+            end
+            word(token, base)
+        end
+    end
+    if m.times then word("x" .. m.times, imgui.ImVec4(1, 0.75, 0.2, 1)) end
+end
+
+local input = imgui.new.char[256]()
+local picker = false
+local players, playersAt = {}, 0
+
+local function playerList()
+    if now() - playersAt < 2 then return players end
+    playersAt, players = now(), {}
+    local _, me = myName()
+    for id = 0, 999 do
+        if id ~= me and sampIsPlayerConnected(id) then
+            names[id] = sampGetPlayerNickname(id)
+            players[#players + 1] = id
+        end
+    end
+    return players
+end
+
+local function append(s)
+    local cur = ffi.string(input)
+    local new = cur .. (cur == "" and "" or " ") .. s
+    if #new < 250 then ffi.copy(input, new) end
+end
+
+-- ================= cham 2 lan vao nguoi choi -> ho so =================
+local profile = imgui.new.bool(false)
+local shown, noteBuf = nil, imgui.new.char[128]()
+local chatRect                                   -- vung khung chat dang mo: khong bat cham o day
+local lastTap
+
+local function showProfile(id)
+    if not sampIsPlayerConnected(id) then return end
+    names[id] = sampGetPlayerNickname(id)
+    shown, profile[0] = id, true
+    local note = infoOf(names[id]).note
+    ffi.fill(noteBuf, 128)
+    ffi.copy(noteBuf, note:sub(1, 126))
+end
+
+-- nguoi choi dang hien tai diem (x, y) tren man hinh, lay nguoi gan nhat
+local function playerAt(x, y)
+    if not (convert3DCoordsToScreen and isPointOnScreen and sampGetCharHandleBySampPlayerId) then return nil end
+    local mx, my, mz = getCharCoordinates(PLAYER_PED)
+    local _, me = myName()
+    local best, bd
+    for id = 0, 999 do
+        if id ~= me and sampIsPlayerConnected(id) then
+            local ok, ped = sampGetCharHandleBySampPlayerId(id)
+            if ok and doesCharExist(ped) then
+                local px, py, pz = getCharCoordinates(ped)
+                local d = (px - mx) ^ 2 + (py - my) ^ 2 + (pz - mz) ^ 2
+                if d < 60 * 60 and isPointOnScreen(px, py, pz, 1.0) then
+                    local hx, hy = convert3DCoordsToScreen(px, py, pz + 1.0)
+                    local _, fy = convert3DCoordsToScreen(px, py, pz - 1.0)
+                    local h = math.max(math.abs(fy - hy), 60)
+                    local half = h * (isCharInAnyCar(ped) and 1.3 or 0.45)
+                    if math.abs(x - hx) <= half and y >= hy - h * 0.3 and y <= hy + h * 1.2 and (not bd or d < bd) then
+                        best, bd = id, d
+                    end
+                end
+            end
+        end
+    end
+    return best
+end
+
+local PUSH = 2
+pcall(function()
+    local t = require("monetloader").touch_events
+    PUSH = t.PUSH or t.TOUCH_PUSH or PUSH
+end)
+function M.touch(kind, id, x, y)
+    if hidden() then return end
+    if x and y and hud.tune.hit(x, y) then return end
+    if x and y and CFG.visible and chatRect then
+        local c = chatRect
+        if x >= c[1] and x <= c[1] + c[3] and y >= c[2] and y <= c[2] + c[4] then lastUse = now() end
+    end
+    if kind ~= PUSH or not x or not y or profile[0] then return end
+    if type(isGamePaused) == "function" and isGamePaused() then return end
+    local r = chatRect
+    if CFG.visible and open[0] and r and x >= r[1] and x <= r[1] + r[3] and y >= r[2] and y <= r[2] + r[4] then return end
+    local ok, target = pcall(playerAt, x, y)
+    if not ok or not target then lastTap = nil; return end
+    local now = now()
+    if lastTap and lastTap.id == target and now - lastTap.at < 0.6 then
+        lastTap = nil
+        showProfile(target)
+        return false
+    end
+    lastTap = { id = target, at = now }
+end
+
+function M.hit(x, y)
+    local r = chatRect
+    return CFG.visible and not hidden() and r ~= nil and x >= r[1] and x <= r[1] + r[3] and y >= r[2] and y <= r[2] + r[4]
+end
+
+local function clientCommand(cmd)
+    if sampProcessChatInput then sampProcessChatInput(cmd)
+    else warn, warnUntil = T("Không gọi được lệnh, hãy gõ ") .. cmd, now() + 4; open[0] = true end
+end
+
+imgui.OnFrame(function() return profile[0] and not hidden() end, function(self)
+    font = hud.fonts and hud.fonts.menu
+    self.HideCursor = true
+    local io_ = imgui.GetIO()
+    local sw, sh = io_.DisplaySize.x, io_.DisplaySize.y
+    local id = shown
+    if not id or not sampIsPlayerConnected(id) or sampGetPlayerNickname(id) ~= names[id] then profile[0] = false; return end
+    local name = names[id]
+    if font then imgui.PushFont(font) end
+    imgui.SetNextWindowPos(V(sw * 0.3, sh * 0.05), imgui.Cond.Always)
+    imgui.SetNextWindowSize(V(sw * 0.4, 0), imgui.Cond.Always)
+    imgui.Begin(T("HỒ SƠ") .. "##gfprofile", profile, imgui.WindowFlags.NoResize + imgui.WindowFlags.NoMove + imgui.WindowFlags.NoCollapse)
+    imgui.SetWindowFontScale(math.max(28, sh * 0.048) / 24)
+    local ok, color = pcall(sampGetPlayerColor, id)
+    imgui.TextColored(rgbVec(ok and color % 16777216 or 0xFFFFFF), name .. "  (ID " .. id .. ")")
+    imgui.Separator()
+    imgui.Text(string.format(T("Điểm: %d    Ping: %d"), sampGetPlayerScore(id), sampGetPlayerPing(id)))
+    local found, ped = false, nil
+    if sampGetCharHandleBySampPlayerId then found, ped = sampGetCharHandleBySampPlayerId(id) end
+    if found and doesCharExist(ped) then
+        local x, y, z = getCharCoordinates(ped)
+        local a, b, c = getCharCoordinates(PLAYER_PED)
+        imgui.Text(string.format(T("Cách bạn %.0f m  -  %s"), math.sqrt((x - a) ^ 2 + (y - b) ^ 2 + (z - c) ^ 2),
+            isCharInAnyCar(ped) and T("đang lái xe") or T("đang đi bộ")))
+    else
+        imgui.Text(T("Không ở gần bạn"))
+    end
+    -- Discord ID ma GForce da biet
+    local f = io.open(getWorkingDirectory() .. "/gforce_match/known.txt", "r")
+    if f then
+        for line in f:lines() do
+            local n, did = line:match("^(%S+) (%d+)")
+            if n == name then
+                if imgui.Button("Discord: " .. did .. T("  (bấm để copy)"), V(-1, sh * 0.06)) and setClipboardText then setClipboardText(did) end
+                break
+            end
+        end
+        f:close()
+    end
+    local w, bh = (imgui.GetContentRegionAvail().x - 8) / 2, sh * 0.075
+    if imgui.Button("DMs TO " .. name, V(-1, bh)) then
+        open[0], tab, peer, scrollDown, profile[0] = true, "dm", id, true, false
+    end
+    if imgui.Button(T("THÁCH DRIFT"), V(w, bh)) then clientCommand("/d1 vs " .. id); profile[0] = false end
+    imgui.SameLine()
+    if imgui.Button(T("MỜI ĐUA"), V(w, bh)) then
+        clientCommand("/d1 srroom")
+        clientCommand("/d1 srinv " .. id)
+        profile[0] = false
+    end
+    if imgui.Button(T("VẪY CHÀO"), V(w, bh)) then
+        local before = tab
+        tab, peer = "dm", id
+        send("hi " .. name .. " :smile:")
+        tab, profile[0] = before, false
+    end
+    imgui.SameLine()
+    local v = infoOf(name)
+    if imgui.Button(v.mute and T("BỎ CHẶN CHAT") or T("CHẶN CHAT"), V(w, bh)) then v.mute = not v.mute; saveInfo() end
+    imgui.Text(T("Ghi chú riêng (chỉ bạn thấy):"))
+    imgui.PushItemWidth(-1)
+    if imgui.InputText("##note", noteBuf, 128) then v.note = (ffi.string(noteBuf):gsub("[\t\r\n]", " ")); saveInfo() end
+    imgui.PopItemWidth()
+    imgui.End()
+    if font then imgui.PopFont() end
+end)
+
+-- ================= giao dien =================
+local TABS = { { "main", "Chung" }, { "dm", "Riêng" }, { "trade", "Mua bán" }, { "near", "Gần" }, { "server", "Server" } }
+local closed, menu = {}, false
+local FLAGS = imgui.WindowFlags.NoTitleBar + imgui.WindowFlags.NoResize + imgui.WindowFlags.NoMove + imgui.WindowFlags.NoSavedSettings
+local V4 = imgui.ImVec4
+local K = 1                                        -- ti le chu hien tai
+local ACCENTS_UI = { { 0, 190, 255 }, { 235, 55, 80 }, { 160, 110, 255 }, { 40, 205, 130 } }
+local depth, drawErr = 0, nil
+local function accent(a)
+    local c = ACCENTS_UI[CFG.accent] or ACCENTS_UI[1]
+    return col(c[1], c[2], c[3], a)
+end
+local function accentVec(a)
+    local c = ACCENTS_UI[CFG.accent] or ACCENTS_UI[1]
+    return V4(c[1] / 255, c[2] / 255, c[3] / 255, a or 1)
+end
+
+local function selectTab(key)
+    tab, peer, scrollDown, unread[key] = key, nil, true, 0
+end
+
+local function textAt(d, x, y, color, str)
+    d:AddText(V(x + 1, y + 1), col(0, 0, 0, 180), str)
+    d:AddText(V(x, y), color, str)
+end
+
+-- khung kinh toi, vien mau nhan
+local function window(name, x, y, w, h, alpha, extra)
+    imgui.SetNextWindowPos(V(x, y), imgui.Cond.Always)
+    imgui.SetNextWindowSize(V(w, h), imgui.Cond.Always)
+    imgui.PushStyleColor(imgui.Col.WindowBg, V4(0.035, 0.045, 0.07, alpha))
+    imgui.PushStyleColor(imgui.Col.Button, V4(0.13, 0.16, 0.23, 0.95))
+    imgui.PushStyleColor(imgui.Col.ButtonHovered, V4(0.18, 0.22, 0.31, 1))
+    imgui.PushStyleColor(imgui.Col.ButtonActive, accentVec(0.85))
+    imgui.PushStyleColor(imgui.Col.FrameBg, V4(0.09, 0.11, 0.17, 0.98))
+    imgui.PushStyleColor(imgui.Col.Border, accentVec(0.35 * math.min(1, alpha * 2)))
+    imgui.PushStyleVarFloat(imgui.StyleVar.WindowRounding, 18 * K)
+    imgui.PushStyleVarFloat(imgui.StyleVar.FrameRounding, 12 * K)
+    imgui.PushStyleVarFloat(imgui.StyleVar.WindowBorderSize, alpha > 0.1 and 1.5 or 0)
+    imgui.PushStyleVarFloat(imgui.StyleVar.Alpha, FADE)
+    imgui.PushStyleVarVec2(imgui.StyleVar.WindowMinSize, V(1, 1))
+    imgui.Begin(name, nil, FLAGS + (extra or 0))
+    depth = depth + 1
+    imgui.SetWindowFontScale(K)
+end
+local function done()
+    depth = depth - 1
+    imgui.End()
+    imgui.PopStyleVar(5)
+    imgui.PopStyleColor(6)
+end
+
+local function toggleTune()
+    if hud.tune.isOpen() then hud.tune.close() else menu, open[0], picker = false, false, false; hud.tune.open() end
+end
+
+local function topBar(x, y, w, h)
+    window("##gfc_bar", x, y, w, h, math.min(CFG.bg + 0.35, 0.94), imgui.WindowFlags.NoScrollbar)
+    local d, o = imgui.GetWindowDrawList(), imgui.GetWindowPos()
+    local list = {}
+    for _, t in ipairs(TABS) do if not closed[t[1]] then list[#list + 1] = t end end
+    local line = imgui.GetTextLineHeight()
+    local more, tune = line * 2.1, imgui.CalcTextSize("TUNE").x + line * 1.1
+    local widths, total = {}, 0
+    for i, t in ipairs(list) do
+        widths[i] = imgui.CalcTextSize(T(t[2])).x + line * ((tab == t[1] and t[1] ~= "main") and 1.7 or 0.8)
+        total = total + widths[i]
+    end
+    local room = w - more - tune - 12
+    local fit = room / total
+    if fit < 1 then imgui.SetWindowFontScale(K * math.max(fit, 0.65)) end      -- khung hep: thu chu tab
+    local th = imgui.GetTextLineHeight()
+    local cx = 6
+    for i, t in ipairs(list) do
+        local key, tw = t[1], widths[i] * fit
+        local on = tab == key
+        imgui.SetCursorPos(V(cx, 0))
+        if imgui.InvisibleButton("##tab" .. key, V(tw, h)) then
+            if on and key ~= "main" then closed[key] = true; selectTab("main") else selectTab(key) end
+        end
+        if on then
+            d:AddRectFilled(V(o.x + cx + 2, o.y + 6), V(o.x + cx + tw - 2, o.y + h - 6), accent(60), h / 2)
+            d:AddRectFilled(V(o.x + cx + tw * 0.28, o.y + h - 9), V(o.x + cx + tw * 0.72, o.y + h - 5), accent(255), 2)
+        end
+        local label = T(t[2]) .. ((on and key ~= "main") and " ×" or "")
+        local size = imgui.CalcTextSize(label).x
+        textAt(d, o.x + cx + (tw - size) / 2, o.y + (h - th) / 2, on and col(255, 255, 255) or col(160, 172, 196), label)
+        if unread[key] > 0 then
+            local c = V(o.x + cx + tw - th * 0.3, o.y + h * 0.22)
+            d:AddCircleFilled(c, th * 0.38, col(245, 60, 75), 16)
+            local n = unread[key] > 9 and "9+" or tostring(unread[key])
+            imgui.SetWindowFontScale(K * 0.6)
+            local s = imgui.CalcTextSize(n)
+            d:AddText(V(c.x - s.x / 2, c.y - s.y / 2), col(255, 255, 255), n)
+            imgui.SetWindowFontScale(K * math.max(math.min(fit, 1), 0.65))
+        end
+        cx = cx + tw
+    end
+    imgui.SetWindowFontScale(K)
+    -- nut TUNE: mo duoc ca khi dang trong tran
+    local tx = w - more - tune
+    imgui.SetCursorPos(V(tx, 0))
+    if imgui.InvisibleButton("##gfc_tune", V(tune, h)) then toggleTune() end
+    local on = hud.tune.isOpen()
+    d:AddRectFilled(V(o.x + tx + 3, o.y + 7), V(o.x + tx + tune - 3, o.y + h - 7), on and accent(255) or col(40, 48, 68, 240), 10 * K)
+    textAt(d, o.x + tx + (tune - imgui.CalcTextSize("TUNE").x) / 2, o.y + (h - line) / 2, col(255, 255, 255), "TUNE")
+    imgui.SetCursorPos(V(w - more, 0))
+    if imgui.InvisibleButton("##gfc_more", V(more, h)) then menu = not menu end
+    for k = -1, 1 do d:AddCircleFilled(V(o.x + w - more / 2 + k * line * 0.42, o.y + h / 2), line * 0.12, col(255, 255, 255), 10) end
+    done()
+end
+
+local function menuWindow(x, y, w, sh)
+    window("##gfc_menu", x, y, w, sh * 0.88, 0.97)
+    local bh = imgui.GetTextLineHeight() * 1.9
+    local function title(s) imgui.Spacing(); imgui.TextColored(accentVec(1), s); imgui.Separator() end
+    local function step(label, key, by, lo, hi, fmt)
+        local avail = imgui.GetContentRegionAvail().x
+        imgui.Text(label)
+        imgui.SameLine(avail - bh * 3.2)
+        if imgui.Button("-##" .. key, V(bh, bh * 0.85)) then CFG[key] = math.max(lo, CFG[key] - by); saveCfg() end
+        imgui.SameLine()
+        imgui.Text(string.format(fmt, CFG[key]))
+        imgui.SameLine(avail - bh + 8)
+        if imgui.Button("+##" .. key, V(bh, bh * 0.85)) then CFG[key] = math.min(hi, CFG[key] + by); saveCfg() end
+    end
+    local function check(label, key)
+        local b = imgui.new.bool(CFG[key])
+        if imgui.Checkbox(label, b) then CFG[key] = b[0]; saveCfg() end
+    end
+    title(T("MÀU NHẤN"))
+    local s = (imgui.GetContentRegionAvail().x - 24) / 4
+    for i, c in ipairs(ACCENTS_UI) do
+        if i > 1 then imgui.SameLine() end
+        imgui.PushStyleColor(imgui.Col.Button, V4(c[1] / 255, c[2] / 255, c[3] / 255, 1))
+        if imgui.Button((CFG.accent == i and "✓" or " ") .. "##ac" .. i, V(s, bh)) then CFG.accent = i; saveCfg() end
+        imgui.PopStyleColor()
+    end
+    title(T("KHUNG"))
+    step(T("Cỡ chữ"), "scale", 0.1, 0.6, 1.8, "%.1f")
+    step(T("Bề ngang"), "width", 0.04, 0.3, 0.8, "%.2f")
+    step(T("Chiều cao"), "height", 0.04, 0.12, 0.6, "%.2f")
+    step(T("Dời ngang"), "posx", 0.02, 0, 0.6, "%.2f")
+    step(T("Dời dọc"), "posy", 0.02, 0, 0.4, "%.2f")
+    step(T("Độ đậm nền"), "bg", 0.1, 0, 0.9, "%.1f")
+    title(T("HIỂN THỊ"))
+    step(T("Số tin"), "lines", 1, 2, 12, "%d")
+    step(T("Ẩn nền (s)"), "barfade", 1, 0, 20, "%d")
+    step(T("Ẩn chữ (s)"), "msgfade", 1, 0, 60, "%d")
+    check(T("Gửi không dấu"), "no_accent")
+    check(T("Dọn chat gốc"), "wipe_original")
+    title(T("KHÁC"))
+    for _, t in ipairs(TABS) do
+        if closed[t[1]] and imgui.Button(T("Mở lại tab ") .. T(t[2]), V(-1, bh)) then closed[t[1]] = nil end
+    end
+    if imgui.Button(T("Xoá tin của tab này"), V(-1, bh)) then
+        if tab == "dm" then chat.dm = {} else chat[tab] = {} end
+        menu = false
+    end
+    if imgui.Button(T("Đóng"), V(-1, bh)) then menu = false end
+    if imgui.IsWindowHovered() and imgui.IsMouseDragging(0) then imgui.SetScrollY(imgui.GetScrollY() - imgui.GetIO().MouseDelta.y) end
+    done()
+end
+
+-- tra ve chieu cao da ve
+local contentH = 0
+local function messages(x, y, w, sh, bg)
+    local typing = open[0]
+    local dmList = tab == "dm" and not peer
+    local interactive = typing or dmList
+    local list = tab == "dm" and (peer and thread(peer) or {}) or chat[tab]
+    if not interactive and #list == 0 then return 0 end
+    local maxH = sh * CFG.height
+    local h = (interactive or contentH > maxH) and maxH or 0
+    window("##gfc_list", x, y, w, h, typing and math.max(CFG.bg, 0.75) or bg,
+        interactive and 0 or imgui.WindowFlags.NoInputs + imgui.WindowFlags.NoScrollbar)
+    if dmList then
+        for _, id in ipairs(playerList()) do
+            local n = chat.dm[id] and #chat.dm[id] or 0
+            if imgui.Button(string.format("%s (%d)%s##p%d", names[id], id, n > 0 and "  -  " .. n .. " tin" or "", id), V(-1, imgui.GetTextLineHeight() * 2)) then
+                peer, scrollDown = id, true
+            end
+        end
+    else
+        if tab == "dm" and typing and imgui.Button(T("XEM HỒ SƠ ") .. (names[peer] or peer), V(-1, imgui.GetTextLineHeight() * 1.7)) then showProfile(peer) end
+        local d, o = imgui.GetWindowDrawList(), imgui.GetWindowPos()
+        local from = typing and 1 or math.max(#list - CFG.lines + 1, 1)
+        for i = from, #list do
+            local m = list[i]
+            local top = imgui.GetCursorScreenPos().y
+            drawMessage(i, m)
+            local bottom = imgui.GetCursorScreenPos().y - 6
+            local c = rgbVec(m.color or 0x7FD0FF)        -- vach mau theo nguoi gui
+            d:AddRectFilled(V(o.x + 3, top + 2), V(o.x + 7, bottom), col(c.x * 255, c.y * 255, c.z * 255, 210), 2)
+        end
+    end
+    contentH = imgui.GetCursorPosY() + 8
+    local drawn = imgui.GetWindowHeight()
+    if typing and imgui.IsWindowHovered() and imgui.IsMouseDragging(0) then imgui.SetScrollY(imgui.GetScrollY() - imgui.GetIO().MouseDelta.y) end
+    if scrollDown or not interactive then imgui.SetScrollHereY(1.0); scrollDown = false end
+    done()
+    return drawn
+end
+
+local function inputBar(x, y, w, sh)
+    window("##gfc_input", x, y, w, 0, 0.94)
+    local line = imgui.GetTextLineHeight()
+    local avail, bh = imgui.GetContentRegionAvail().x, line * 1.8
+    imgui.PushItemWidth(avail - line * 10)
+    local enter = imgui.InputText("##msg", input, 256, imgui.InputTextFlags.EnterReturnsTrue)
+    imgui.PopItemWidth()
+    imgui.SameLine()
+    if imgui.Button(":)", V(line * 2.4, bh)) then picker = not picker end
+    imgui.SameLine()
+    imgui.PushStyleColor(imgui.Col.Button, accentVec(0.9))
+    local tap = imgui.Button(T("GỬI"), V(line * 3.6, bh))
+    imgui.PopStyleColor()
+    if tap or enter then
+        if send(ffi.string(input)) then ffi.fill(input, 256); open[0] = false end
+    end
+    imgui.SameLine()
+    if imgui.Button("×", V(-1, bh)) then open[0], picker = false, false end
+    if picker then
+        local s = line * 2
+        for _, name in ipairs(ICON_ORDER) do
+            local p = imgui.GetCursorScreenPos()
+            if imgui.Button("##i" .. name, V(s, s)) then append(":" .. name .. ":") end
+            ICONS[name](imgui.GetWindowDrawList(), p.x + s * 0.15, p.y + s * 0.15, s * 0.7)
+            imgui.SameLine()
+        end
+        for _, name in ipairs(gifNames) do
+            local p = imgui.GetCursorScreenPos()
+            if imgui.Button("##g" .. name, V(s, s)) then append(":" .. name .. ":") end
+            imgui.GetWindowDrawList():AddImage(frameOf(name), p, V(p.x + s, p.y + s))
+            imgui.SameLine()
+        end
+        imgui.NewLine()
+    end
+    if now() < warnUntil then imgui.TextColored(V4(1, 0.45, 0.35, 1), warn)
+    elseif tab == "dm" and peer then imgui.TextColored(accentVec(1), T("Đang nhắn riêng: ") .. (names[peer] or peer)) end
+    done()
+end
+
+local function typeHint(x, y, sh)
+    window("##gfc_hint", x, y, sh * 0.6 * K, 0, math.max(CFG.bg, 0.5))
+    if imgui.InvisibleButton("##gfc_type", V(-1, imgui.GetTextLineHeight() * 1.2)) then
+        if tab == "server" then selectTab("main") end
+        if not (tab == "dm" and not peer) then open[0], scrollDown = true, true end
+    end
+    local p = imgui.GetItemRectMin()
+    textAt(imgui.GetWindowDrawList(), p.x + 6, p.y + 2, col(180, 190, 212), T("Chạm để nhắn tin..."))
+    done()
+end
+
+local function drawChat(self)
+    font = hud.fonts and hud.fonts.menu
+    self.HideCursor = true
+    local io_ = imgui.GetIO()
+    local sw, sh = io_.DisplaySize.x, io_.DisplaySize.y
+    loadGifs()
+    if font then imgui.PushFont(font) end
+    K = CFG.scale * 0.7 * math.max(28, sh * 0.048) / 24      -- font menu co 24px
+    local x, y, w = sw * CFG.posx, sh * CFG.posy, sw * CFG.width
+    if hud.tune.isOpen() then          -- bang tune ben phai: thu khung chat de khong de len
+        local left = sw - math.max(360, math.min(sw * 0.34, sw * 0.5)) - 16
+        w = math.max(math.min(w, left - x), sw * 0.3)
+        menu = false
+    end
+    local barH = sh * 0.075 * math.max(CFG.scale, 0.8)
+    -- nut bat / tat chat, luon o cung mot cho ben trai khung
+    local side = sh * 0.07
+    local bx, by = math.max(x - side - 8, 0), y
+    local total = unread.main + unread.dm + unread.trade
+    FADE = 1
+    if CFG.btnx >= 0 then bx, by = (sw - side) * CFG.btnx / 100, (sh - side) * CFG.btny / 100 end
+    window("##gfc_power", bx, by, side, side, CFG.visible and 0.6 or 0.45, imgui.WindowFlags.NoScrollbar)
+    local d, o = imgui.GetWindowDrawList(), imgui.GetWindowPos()
+    imgui.InvisibleButton("##gfc_toggle", V(side - 12, side - 12))
+    local what, nx, ny = hud.drag(pbtn, bx, by, side, sw, sh)
+    if nx then
+        CFG.btnx, CFG.btny = nx, ny
+        if what == "drop" then saveCfg() end
+    elseif what == "click" then
+        if not (CFG.visible and CFG.barfade > 0 and now() - lastUse > CFG.barfade) then CFG.visible = not CFG.visible end
+        open[0], menu, lastUse = false, false, now()
+        saveCfg()
+    end
+    local c = col(255, 255, 255, CFG.visible and 200 or 110)        -- bong bong chat
+    d:AddRectFilled(V(o.x + side * 0.22, o.y + side * 0.26), V(o.x + side * 0.78, o.y + side * 0.62), c, side * 0.1)
+    d:AddTriangleFilled(V(o.x + side * 0.32, o.y + side * 0.6), V(o.x + side * 0.48, o.y + side * 0.6), V(o.x + side * 0.3, o.y + side * 0.78), c)
+    if not CFG.visible then
+        d:AddLine(V(o.x + side * 0.2, o.y + side * 0.8), V(o.x + side * 0.8, o.y + side * 0.2), col(235, 60, 70), 5)
+        if total > 0 then d:AddCircleFilled(V(o.x + side * 0.78, o.y + side * 0.22), side * 0.11, col(255, 200, 40), 12) end
+    end
+    done()
+    if CFG.visible then
+        if open[0] or menu or (tab == "dm" and not peer) then lastUse = now() end
+        local function fadeAfter(since, wait_)
+            if wait_ <= 0 then return 1 end
+            return math.max(0, math.min(1, 1 - (now() - since - wait_) / 0.8))
+        end
+        local chrome = fadeAfter(lastUse, CFG.barfade)                       -- nen, thanh tab, nut go
+        local text = CFG.barfade <= 0 and 1 or fadeAfter(math.max(lastUse, lastMsg), CFG.msgfade)
+        if chrome > 0.02 then
+            FADE = chrome
+            topBar(x, y, w, barH)
+            unread[tab] = 0
+        end
+        local top = y + barH + 6
+        local h = 0
+        if math.max(chrome, text) > 0.02 then
+            FADE = math.max(chrome, text)
+            h = messages(x, top, w, sh, CFG.bg * chrome / FADE)
+        end
+        local below = top + (h > 0 and h + 6 or 0)
+        if open[0] then FADE = 1; inputBar(x, below, w, sh)
+        elseif chrome > 0.02 then FADE = chrome; typeHint(x, below, sh) end
+        FADE = 1
+        if menu then menuWindow(x + w + 8 < sw * 0.68 and x + w + 8 or sw * 0.68, y, sw * 0.3, sh) end
+        -- vung cham de hien lai chat / khong bat cham 2 lan vao nguoi choi
+        local full = open[0] or menu or (tab == "dm" and not peer)
+        chatRect = { x, y, w, full and sh * 0.85 or barH + math.max(h, sh * 0.1) }
+    else
+        chatRect = nil
+    end
+    if font then imgui.PopFont() end
+end
+
+imgui.OnFrame(function()
+    if type(isGamePaused) == "function" and isGamePaused() then return false end
+    if hidden() then return false end
+    return type(isSampAvailable) ~= "function" or isSampAvailable()
+end, function(self)
+    local ok, err = pcall(drawChat, self)
+    if ok then return end
+    while depth > 0 do done() end
+    FADE = 1
+    if drawErr ~= tostring(err) then
+        drawErr = tostring(err)
+        print("[G-FORCE] loi chat: " .. drawErr)
+        say("chat: " .. drawErr:sub(-120))
+    end
+end)
+
+-- ================= don chat SAMP goc =================
+-- MonetLoader khong co ham an / doc khung chat. Tin tu server da bi chan o tren; con lai la tin cua client va
+-- cua script khac, nen dinh ky day chung ra khoi khung bang cac dong trong.
+local function hideSampChat()
+    if not CFG.wipe_original then return end
+    for _ = 1, 20 do sampAddChatMessage(" ", 0) end
+end
+
+function M.run()
+    while not isSampAvailable() do wait(200) end
+    loadCfg()
+    saveCfg()          -- de config.txt co san cac dong can sua
+    sampRegisterChatCommand("gfchat", function() CFG.visible = not CFG.visible; open[0], lastUse = false, now(); saveCfg() end)
+    sampRegisterChatCommand("gfpro", function(a) if tonumber(a) then showProfile(tonumber(a)) end end)
+    if not hasEv then
+        sampAddChatMessage("[gfchat] thieu thu vien samp.events", -1)
+        CFG.hide_original = false
+    end
+    local wipeAt = 0
+    while true do
+        -- 6 giay mot lan: kip doc thong bao cua mod khac truoc khi bi day di
+        if now() >= wipeAt then wipeAt = now() + 6; hideSampChat() end
+        wait(300)
+    end
+end
+
+return M
+end)()
+
 function onTouch(kind, id, x, y)
     if Intro.active() then return end      -- intro tu nhan cham qua imgui
     local r = Street.onTouch(kind, id)          -- van tinh la co thao tac (chong AFK)
     if r == false then return false end
+    if hud.chat then
+        local ok, used = pcall(hud.chat.touch, kind, id, x, y)
+        if ok and used == false then return false end     -- cham 2 lan vao nguoi choi
+    end
+    pcall(st.lookTouch, kind, id, x, y)
     return FlyCam.onTouch(kind, id, x, y)
 end
 
@@ -12328,6 +15456,7 @@ function main()
         if type(isSampLoaded) ~= "function" or isSampLoaded() then
             local function openTab(t) if menuOpen then hud.openTab = t; menuOpen[0] = true end end
             sampRegisterChatCommand("gf", cmd)
+            sampRegisterChatCommand("gftune", function() cmd("tune") end)
             safe("map", MapSel.init)
             sampRegisterChatCommand("gflogin", function() Race.dcLogin() end)
             sampRegisterChatCommand("gfcode", function(a) Race.dcCode(a) end)
@@ -12344,6 +15473,14 @@ function main()
         end
     else
         print("[G-FORCE] khong co sampRegisterChatCommand")
+    end
+
+    safe("tune init", hud.tune.init)
+    if hud.chat and type(isSampLoaded) ~= "function" or hud.chat and isSampLoaded() then
+        lua_thread.create(function()
+            local ok, err = pcall(hud.chat.run)
+            if not ok then print("[G-FORCE] loi chat: " .. tostring(err)) end
+        end)
     end
 
     st.useAttach = (type(attachCameraToVehicleLookAtChar) == "function")
@@ -12375,20 +15512,23 @@ function main()
             safe("intro", Intro.update, dt)
         end
         if Race.wantSettings and menuOpen then                -- nut CAI DAT trong panel D1
+            hud.openTab, menuOpen[0] = Race.wantSettings, true
             Race.wantSettings = nil
-            hud.openTab, menuOpen[0] = "race", true
         end
+        if Race.wantTune then Race.wantTune = nil; hud.tune.open() end
+        if Race.wantFly then Race.wantFly = nil; FlyCam.want = true end
         local panelOpen = menuOpen ~= nil and menuOpen[0]
         local introBusy = Intro.active()
         if introBusy and panelOpen then menuOpen[0] = false; panelOpen = false end
         safe("race", Race.update, dt, (panelOpen and cfg.music) or introBusy or Street.isAfk())
         safe("timecyc", hud.timecyc.update)
+        safe("tune", hud.tune.update)
         safe("ambient", Street.update, dt, introBusy, panelOpen or Race.running() or FlyCam.on)
         safe("lb", Race.lbTick, dt)
         if Street.isAfk() and panelOpen then menuOpen[0] = false; panelOpen = false end
         if imgui then imgui.DisableInput = Street.isAfk() end
 
-        musicUpdate(dt, panelOpen)
+        musicUpdate(dt, panelOpen or Race.hubOpen())
 
         if FlyCam.wantMenu then
             FlyCam.wantMenu = false
@@ -12428,6 +15568,8 @@ function main()
         Race.camOn = FlyCam.on
         safe("flycam", FlyCam.update, dt, panelOpen, introBusy or Street.isAfk() or Race.running())
 
+        safe("tilt", hud.tilt.update, dt, car, panelOpen or FlyCam.on or introBusy)
+
         if FlyCam.on then
             st.active, st.inCar, hud.visible = false, false, false   -- fly cam giu quyen camera
         elseif not car then
@@ -12457,6 +15599,7 @@ function main()
                 st.revMode = false; st.rev = 0; st.revT = 0; st.stopT = 0
                 st.revV = 0; st.sinceSlow = 0
                 st.steer = 0; st.lastH = nil
+                st.look.yaw, st.look.id, st.look.drag = 0, nil, false
             end
 
             -- goc danh lai: tu nut/analog, neu khong co thi uoc luong tu toc do xoay cua xe
@@ -12568,6 +15711,14 @@ function main()
                 local rate = cfg.follow + (1 - weight) * 3.0
                 st.ch = lerpAngle(st.ch, target, smooth(rate, dt))
                 local view = st.ch + 180 * st.rev * st.revSide
+                -- nhin quanh: xe chay va da nha tay thi tu quay ve goc
+                local L = st.look
+                if not cfg.look_on then L.yaw = 0
+                elseif kmh > 5 and not L.drag then
+                    local k = smooth(cfg.look_back, dt)
+                    L.yaw = L.yaw - L.yaw * k
+                end
+                view = view - L.yaw
                 local off = view - h     -- co the ~180 khi di lui; sin/cos khong can chuan hoa
 
                 st.kmhS = st.kmhS + (kmh - st.kmhS) * smooth(3, dt)
@@ -12586,7 +15737,7 @@ function main()
 
                 if cfg.fpv then
                     -- camera gan theo xe, chi doi vi tri mat va diem nhin
-                    local a = math.rad(st.revMode and 0 or st.slip * cfg.fp_drift)
+                    local a = math.rad((st.revMode and 0 or st.slip * cfg.fp_drift) - L.yaw)
                     local lx = cfg.fp_x - 10 * math.sin(a)
                     local ly = cfg.fp_y + 10 * math.cos(a)
                     local lz = cfg.fp_z + 10 * math.tan(math.rad(cfg.fp_pitch))
@@ -12640,6 +15791,8 @@ function onScriptTerminate(s, quit)
         pcall(MapSel.shutdown)
         pcall(Intro.shutdown)
         pcall(hud.timecyc.shutdown)
+        pcall(hud.tune.shutdown)
+        pcall(hud.tilt.shutdown)
         if mus.stream then
             pcall(setAudioStreamState, mus.stream, 0)
             pcall(releaseAudioStream, mus.stream)
